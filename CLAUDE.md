@@ -44,7 +44,7 @@ Map facts: 800×856 tiles at true scale (Altstadt incl. Stadtamhof, Ostentor, Ha
 Gameplay code relies on these layer names, so keep them stable:
 `water`, `ground`, `buildings`, `bridges` (tile layers) and `objects`, `labels` (object layers). `objects` holds point markers with `type` (`shop`, `boss`, `taco_spawn`, `carwash`, `police_station`, `spawn_player`, `spawn_police`, `landmark`) and a `key` property; `labels` holds Tiled text objects (type `street`/`plaza`/`area`/`landmark`; Tiled rotates text around the top-left corner — see `readLabels`).
 
-Passability is encoded as tileset tile properties `kind`, `car`, `scooter`, `police`, `collides` — use those instead of hard-coding tile indexes. Key rules: alleys (`alley`), the Steinerne Brücke and footbridges are scooter-only and police can never use them; roads, plazas, grass and footpaths allow cars and police; the Eiserne Brücke and the stylized Wöhrd bridge allow cars; `rail` (track field) blocks everything. Visual tile indexes change on every rebuild.
+Passability is encoded as tileset tile properties `kind`, `car`, `scooter`, `police`, `collides` — use those instead of hard-coding tile indexes. Key rules: alleys (`alley`) allow car and scooter but never police (decision after Milestone 1, so they work as escape routes); the Steinerne Brücke and footbridges are scooter-only; the build's network logic (connectors, marker snapping) uses the police network; roads, plazas, grass and footpaths allow cars and police; the Eiserne Brücke and the stylized Wöhrd bridge allow cars; `rail` (track field) blocks everything. Visual tile indexes change on every rebuild.
 
 ## Content constraints
 

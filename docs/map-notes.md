@@ -42,7 +42,9 @@ Credits stehen. OpenStreetMap-Daten werden nicht verwendet.
    Hausgrundrisse in einzelne Dächer aufgeteilt; Block-Tiles ohne Haus werden als Hinterhof gezeichnet,
    sind aber genauso wenig befahrbar.
 2. **Gassen sind 1 Tile breit:** Ist eine Verkehrs- oder Fußgängerfläche schmaler als 2 Tiles, wird sie zur
-   **Gasse**. Gassen sind nur mit dem Roller befahrbar, für Polizei und Auto sind sie gesperrt.
+   **Gasse**. Gassen sind mit Auto und Roller befahrbar, für die Polizei sind sie gesperrt (Review-Entscheidung
+   nach Meilenstein 1: so werden sie zum Fluchtweg). Die Netz-Logik im Build (Stichstraßen, Marker) richtet
+   sich deshalb nach dem Polizei-Netz.
    Jede amtliche Straßenachse und jeder Weg wird mindestens 1 Tile breit durchgezogen, damit die Gassen
    zusammenhängen.
 3. **Breitere Hauptachsen:** Diese Straßen sind auf etwa 3 Tiles (15 m) verbreitert und für Streifenwagen
@@ -60,7 +62,7 @@ Credits stehen. OpenStreetMap-Daten werden nicht verwendet.
    Arnulfsplatz usw.) und aus breiten Fußgängerflächen. Sie sind für Auto und Polizei befahrbar.
 5. **Fußwege und Grünflächen:** Fußwege (Uferpromenaden, Wege in Parks) und Grünflächen sind für Auto,
    Roller und Polizei befahrbar (Review-Entscheidung) – Parks wie Schlosspark und Allee taugen damit als
-   Abkürzung. Gassen bleiben reine Roller-Strecken.
+   Abkürzung. Gassen bleiben für die Polizei gesperrt.
 6. **Ufer:** Der äußerste Wasser-Tile ist als Ufermauer markiert und blockiert wie Wasser.
 7. **Brücken:**
    - Die **Steinerne Brücke** ist 2 Tiles breit und nur mit dem Roller befahrbar.
@@ -124,11 +126,12 @@ Donau-Donuts.
 
 | Netz | Befahrbare Tiles | Davon zusammenhängend |
 |---|---|---|
-| Auto und Polizei | 266,544 | 262,231 |
+| Auto (inkl. Gassen) | 286,482 | 281,739 |
+| Polizei | 266,544 | 262,231 |
 | Roller | 286,578 | 281,469 |
 
-Die übrigen Auto-Teilnetze sind kleine Inseln (v. a. Oberer Wöhrd, abgeschlossene Höfe und Parkplätze);
-man erreicht sie nur mit dem Roller oder gar nicht.
+Die übrigen Polizei-Teilnetze sind kleine Inseln (v. a. Oberer Wöhrd, abgeschlossene Höfe und Parkplätze);
+Streifenwagen erreichen sie nicht. Alle Marker liegen im größten Polizei-Netz.
 
 ## Grafikstil (Tileset)
 
@@ -154,8 +157,9 @@ Nähte entstehen. Gameplay-Code liest weiterhin nur die Tile-Eigenschaften (`kin
 - Gesandtenstraße/Ludwigstraße bleiben Polizei-Hauptachsen.
 - Grünflächen und Fußwege sind für Autos (und Polizei) befahrbar.
 - Erweiterung um Ostentor, Bahnhof und Arcaden: umgesetzt.
-- Erweiterung um Westenviertel, Kumpfmühl, Uni und Jahnstadion: umgesetzt (maßstabstreu, wartet auf Review).
+- Erweiterung um Westenviertel, Kumpfmühl, Uni und Jahnstadion: umgesetzt (maßstabstreu, freigegeben).
 - Straßen im Stil früher Top-down-Crime-Spiele (siehe Grafikstil).
+- Gassen (Kopfsteinpflaster) sind für das Auto befahrbar, für die Polizei weiterhin nicht (nach Meilenstein 1).
 
 ## Technik
 

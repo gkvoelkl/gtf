@@ -63,7 +63,8 @@ TILES = [
     ("water", (64, 120, 200), False, False, False, True),
     ("shore", (40, 85, 150), False, False, False, True),
     ("road", (110, 110, 118), True, True, True, False),
-    ("alley", (185, 185, 190), False, True, False, False),
+    # Gassen: Auto und Roller ja, Polizei nein (Review-Entscheidung nach Meilenstein 1)
+    ("alley", (185, 185, 190), True, True, False, False),
     ("plaza", (226, 208, 166), True, True, True, False),
     ("footpath", (200, 190, 160), True, True, True, False),
     ("grass", (96, 160, 80), True, True, True, False),
@@ -579,7 +580,7 @@ def main() -> None:
     # Größere abgehängte Straßennetze (z. B. Stadtamhof) mit kurzer Stichstraße anbinden
     connectors = []
     for _round in range(4):
-        new = connect_components(passable(0), wat & (bridges != T["bridge_iron"]), max_len=60, min_size=300)
+        new = connect_components(passable(2), wat & (bridges != T["bridge_iron"]), max_len=60, min_size=300)
         if not new:
             break
         connectors += new
@@ -595,8 +596,9 @@ def main() -> None:
                 ground[yy2, xx2] = T["road"]
     print("Stichstraßen:", len(connectors), "Tiles")
 
-    # Straßenstücke ohne Anschluss ans Hauptnetz werden zu Gassen
-    car = passable(0)
+    # Straßenstücke ohne Anschluss ans Hauptnetz werden zu Gassen. Netz-Logik und Marker richten sich
+    # nach dem Polizei-Netz (ohne Gassen), damit alle Ziele auch für Streifenwagen erreichbar sind.
+    car = passable(2)
     lab, n = ndimage.label(car)
     if n:
         sizes = ndimage.sum(car, lab, range(1, n + 1))
@@ -614,7 +616,7 @@ def main() -> None:
         print("Netz nach Bereinigung:", stats)
 
     # ---------------------------------------------------------- Objekte
-    car_all = passable(0)
+    car_all = passable(2)
     lab, n = ndimage.label(car_all)
     car_ok = lab == (np.bincount(lab.flat)[1:].argmax() + 1) if n else car_all
     scooter_ok = passable(1)
