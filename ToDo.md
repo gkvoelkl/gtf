@@ -1,7 +1,9 @@
 # ToDo – Get the Food! Regensburg Edition (GTF)
 
 Abgeleitet aus `GAME_DESIGN.md`. Abschnittsverweise (§) beziehen sich auf das Design-Dokument.
-Reihenfolge: Meilenstein für Meilenstein – Meilenstein 1 startet erst nach Freigabe von Meilenstein 0.
+Reihenfolge: Meilenstein für Meilenstein – der nächste startet erst nach Freigabe des vorherigen.
+
+**Stand (23.11.2026):** Meilenstein 0 freigegeben · Meilenstein 1 umgesetzt, Review auf dem Handy offen · Meilenstein 2 startet nach Freigabe von Meilenstein 1.
 
 ---
 
@@ -16,12 +18,12 @@ Reihenfolge: Meilenstein für Meilenstein – Meilenstein 1 startet erst nach Fr
 - [x] Dev-/Build-Befehle in `CLAUDE.md` nachtragen
 
 ### Karte (Tiled-JSON)
-- [x] Amtliche Geodaten Bayerns als Vorlage, per Skript stilisiert (`tools/build_map.py`; 1 Tile ≈ 5 m, 256 × 256 Tiles statt ca. 240 × 160)
+- [x] Amtliche Geodaten Bayerns als Vorlage, per Skript stilisiert (`tools/build_map.py`; 1 Tile ≈ 5 m, 800 × 856 Tiles statt ca. 240 × 160)
 - [x] Ausschnitt-Grenzen einhalten:
   - [x] Norden: Donau, Steinerne Brücke, Eiserne Brücke, Südspitze Stadtamhof, Rand Unterer Wöhrd
   - [x] Westen: Arnulfsplatz / Weißgerbergraben
   - [x] Süden: Alleengürtel (Fürst-Anselm-Allee / D.-Martin-Luther-Straße), Ansatz Maximilianstraße
-  - [x] Osten: bis Höhe Eiserne Brücke (Ostentor liegt ~250 m außerhalb, siehe `docs/map-notes.md`)
+  - [x] Osten: Ostentor/Ostenviertel bis zur Nibelungenbrücke (erweitert, siehe `docs/map-notes.md`)
 - [x] Platzhalter-Tileset: Wasser blau, Straße grau, Gasse hellgrau, Gebäude braun/rot, Plätze beige, Landmarken gelb
 - [x] Ebenen anlegen: `water`, `ground`, `buildings`, `bridges`, `objects`, `labels`
 - [x] Landmarken: Dom, Steinerne Brücke, Brückturm, Porta Praetoria, Altes Rathaus
@@ -144,7 +146,7 @@ Reihenfolge: Meilenstein für Meilenstein – Meilenstein 1 startet erst nach Fr
 - [ ] Respekt schaltet neue Bosse/Stadtteile frei
 - [x] Karte erweitert: Ostentor/Ostenviertel, Hauptbahnhof mit Gleisfeld, Arcaden (McDonau's an echter Stelle)
 - [x] Karte erweitert: Westenviertel, Kumpfmühl, Uni, A3, Jahnstadion (maßstabstreu, 800 × 856 Tiles)
-- [ ] Review der Erweiterung (Handy: Speicher/FPS, Lage Burger Kaiser + Mama Taco, Stadion, Uni)
+- [x] Review der Erweiterung (Karte freigegeben; Speicher/FPS auf dem Handy siehe Meilenstein 1)
 - [ ] Donau: Bootsflucht, Ausflugsdampfer stört die Verfolgung
 - [ ] Touristengruppen blockieren Altstadtgassen
 - [ ] Jahnstadion-Spieltag-Event (Dauerstau, Fans klauen Beute)
