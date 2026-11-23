@@ -1,0 +1,20 @@
+{
+  "name": "gtf",
+  "description": "Get the Food! Regensburg Edition",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --config vite/config.dev.mjs",
+    "build": "tsc && vite build --config vite/config.prod.mjs",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "typescript": "~5.7.2",
+    "vite": "^6.3.1",
+    "terser": "^5.39.0"
+  },
+  "dependencies": {
+    "phaser": "4.2.1"
+  }
+}

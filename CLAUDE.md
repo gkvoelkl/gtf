@@ -1,0 +1,53 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project status
+
+`GAME_DESIGN.md` (German) is the source of truth for scope, mechanics, milestones and balancing; `ToDo.md` tracks the task list. Work goes milestone by milestone (section 9). **Milestone 0 (map + MapViewer) is built and waits for the user's review — do not start Milestone 1 before approval.**
+
+The game is "Get the Food! Regensburg Edition" (GTF): project/package name `gtf`, page title "Get the Food! Regensburg Edition", parody 2D top-down arcade game in a stylized Regensburg.
+
+## Commands
+
+- `npm run dev` — Vite dev server on port 8080 (`npx vite --config vite/config.dev.mjs --host` to test on a phone in the LAN)
+- `npm run build` — `tsc` + production build into `dist/`
+- `npm run typecheck` — TypeScript only
+- `python3 tools/build_map.py` — regenerate the map (deps in `tools/requirements.txt`: numpy, pillow, scipy, pyproj). Raw data is cached per extent in `tools/.cache/<E0>_<N0>_<E1>_<N1>/` (gitignored); delete it to re-download.
+
+There is no test runner or linter yet.
+
+## Tech stack
+
+- **Phaser 4.2.1**, TypeScript, Vite (from the official template; its telemetry `log.js` was dropped). The Phaser package ships reference skills in `node_modules/phaser/skills/` — read them for API questions; Phaser 4 differs from Phaser 3.
+- Import Phaser runtime values from `'phaser'` (e.g. `import { Math as PMath, Scene } from 'phaser'`). The global `Phaser` namespace is only available for **types**; using `Phaser.Math.*` etc. at runtime throws `Phaser is not defined`.
+- Scale mode `RESIZE`, `pixelArt: true`, 3 active pointers (pinch). Mobile first.
+
+## The map pipeline
+
+`public/maps/altstadt.json` is **generated** by `tools/build_map.py` from Bavarian open geodata (ALKIS land use + parcel map via WMS, ATKIS street axes/names via WFS, DOP20 aerial photo). Do not hand-edit the JSON for lasting changes — change the rules/lists in the script (`PRIMARY`/`SECONDARY` roads, `MARKERS`, `LANDMARKS`, `AREA_LABELS`) and rebuild. The script also writes `altstadt-luftbild.jpg`, `altstadt-uebersicht.jpg` (pre-rendered overview the viewer shows below zoom 0.3 instead of the tile layers), `docs/map-preview.png` and `docs/map-preview-detail.png`. Fixed places in the script are given in UTM or lat/lon, never in tile coordinates. The tileset `tiles-altstadt.png` is drawn procedurally by `tools/skin.py` (original pixel art, autotiled per neighbour combination; extruded atlas, margin 1 / spacing 2): the build first produces *semantic* layers (`TILES` in `build_map.py`), then `skin_layers()` maps each cell to a visual tile whose properties carry the semantic kind. Decisions and simplifications are documented in `docs/map-notes.md`.
+
+Required attribution (CC BY 4.0), shown in the viewer and to be kept in credits: "Geobasisdaten: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, Lizenz: CC BY 4.0 (Daten verändert)".
+
+Map facts: 800×856 tiles at true scale (Altstadt incl. Stadtamhof, Ostentor, Hauptbahnhof/Arcaden, plus Westenviertel, Kumpfmühl, Uni, A3 and Jahnstadion), 16 px tiles, 1 tile ≈ 5 m, origin = UTM32 (EPSG:25832) E 723680 / N 5434880 (map properties `originE`, `originN`). Load the tilemap with `insertNull: true`.
+
+## Architecture (as specified in the design doc)
+
+- **Scenes (planned):** `BootScene`, `MenuScene`, `GameScene`, `UIScene` (an HUD overlay that runs in parallel with `GameScene`) and `GameOverScene`. Currently implemented: `BootScene` (loads map assets) → `MapViewerScene` + `MapViewerUIScene` (overlay scene so buttons don't zoom; talks to the viewer through public methods and viewer scene events). Tiled object/label parsing lives in `src/game/map/tiled.ts`.
+- **Systems** are separate modules, not logic inside scenes: `OrderSystem`, `RobberySystem`, `WantedSystem`, `PoliceAI` (A* on the tile grid) and `FoodHeatSystem`.
+- **Data-driven:** shops, bosses, orders and every tunable number (times, speeds, rewards) go in JSON under `src/data/` (`balance.json`, `bosses.json`, and so on), never as literals in code. `src/data/balance.json` holds the starting values from section 10 of the design doc.
+- **Persistence:** `localStorage` holds the highscore and upgrades. Always wrap it in try/catch.
+
+### Tiled layer contract
+
+Gameplay code relies on these layer names, so keep them stable:
+`water`, `ground`, `buildings`, `bridges` (tile layers) and `objects`, `labels` (object layers). `objects` holds point markers with `type` (`shop`, `boss`, `taco_spawn`, `carwash`, `police_station`, `spawn_player`, `spawn_police`, `landmark`) and a `key` property; `labels` holds Tiled text objects (type `street`/`plaza`/`area`/`landmark`; Tiled rotates text around the top-left corner — see `readLabels`).
+
+Passability is encoded as tileset tile properties `kind`, `car`, `scooter`, `police`, `collides` — use those instead of hard-coding tile indexes. Key rules: alleys (`alley`), the Steinerne Brücke and footbridges are scooter-only and police can never use them; roads, plazas, grass and footpaths allow cars and police; the Eiserne Brücke and the stylized Wöhrd bridge allow cars; `rail` (track field) blocks everything. Visual tile indexes change on every rebuild.
+
+## Content constraints
+
+- The tone is harmless slapstick parody with no blood. The weapons are ketchup bombs, pickles and a horn.
+- No real brands, logos or real people. All shops use the parody names from section 6.
+- If OpenStreetMap data is used directly, credit "© OpenStreetMap-Mitwirkende (ODbL)" in the credits.
+- In-game text (orders, speech bubbles) is German.

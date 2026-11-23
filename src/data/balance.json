@@ -1,0 +1,9 @@
+{
+  "player": { "maxSpeed": 220, "accel": 300, "turnRate": 3.2, "driftBoost": 1.3 },
+  "police": { "maxSpeed": 200, "catchSeconds": 2.0, "ketchupStunSec": 2.0 },
+  "robbery": { "secondsPerPortion": 1.5, "maxPortions": 4, "wantedPerPortion": 0.5, "shopCooldownSec": 45 },
+  "wanted": { "decayDelaySec": 6, "decayPerSec": 0.15, "disguiseReduction": 2 },
+  "heat": { "coolPerSec": 1.2, "coldThreshold": 40, "iceMultiplier": 2 },
+  "orders": { "baseTimeSec": 90, "maxActive": 1, "strikesToLose": 3 },
+  "rewards": { "perPortion": 25, "coldMultiplier": 0.5, "mamaTacoTipBonus": 0.5 }
+}
