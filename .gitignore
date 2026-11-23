@@ -26,3 +26,6 @@ dist-ssr
 # Map-Build Rohdaten (werden von tools/build_map.py geladen)
 tools/.cache/
 __pycache__/
+
+# Claude-Code-Worktrees (lokale Arbeitskopien)
+.claude/worktrees/
