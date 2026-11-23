@@ -4,7 +4,7 @@
     "brakeDecel": 520, "coastDecel": 140, "reverseMaxSpeed": 90, "reverseAccel": 180,
     "fullSteerSpeed": 60, "hitboxPx": 10
   },
-  "camera": { "viewTiles": 24, "speedZoomOut": 0.2, "zoomLerp": 0.05, "lookAheadSec": 0.35, "followLerp": 0.12 },
+  "camera": { "viewTiles": 14, "speedZoomOut": 0.2, "zoomLerp": 0.05, "lookAheadSec": 0.35, "followLerp": 0.12 },
   "touch": { "joystickRadius": 56, "deadZone": 0.12 },
   "police": { "maxSpeed": 200, "catchSeconds": 2.0, "ketchupStunSec": 2.0 },
   "robbery": { "secondsPerPortion": 1.5, "maxPortions": 4, "wantedPerPortion": 0.5, "shopCooldownSec": 45 },
