@@ -11,6 +11,7 @@ export interface CarTuning
     reverseMaxSpeed: number;
     reverseAccel: number;
     fullSteerSpeed: number;
+    pivotSteer: number;
     hitboxPx: number;
 }
 
@@ -77,8 +78,11 @@ export class Car
     {
         const t = this.tuning;
 
-        //  Lenken wirkt erst mit Tempo (kein Drehen auf der Stelle); rückwärts kehrt die Lenkung um.
-        const steerFactor = Math.min(1, Math.abs(this.speed) / t.fullSteerSpeed) * Math.sign(this.speed);
+        //  Lenken wirkt mit Tempo; rückwärts kehrt die Lenkung um. Mit Gas lässt sich auch im Stand
+        //  (z. B. mit der Nase an einer Wand) mit `pivotSteer` der vollen Rate eindrehen.
+        const pivot = cmd.throttle * t.fullSteerSpeed * t.pivotSteer;
+        const steerSpeed = Math.abs(pivot) > Math.abs(this.speed) ? pivot : this.speed;
+        const steerFactor = Math.min(1, Math.abs(steerSpeed) / t.fullSteerSpeed) * Math.sign(steerSpeed);
         this.heading = PMath.Angle.Wrap(this.heading + cmd.steer * t.turnRate * steerFactor * dt);
 
         if (cmd.throttle > 0)
