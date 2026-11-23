@@ -1,5 +1,8 @@
 import { Scene } from 'phaser';
 
+//  `?viewer` in der URL öffnet den Karten-Betrachter (Review) statt des Spiels.
+export const VIEWER_MODE = new URLSearchParams(location.search).has('viewer');
+
 export class BootScene extends Scene
 {
     constructor ()
@@ -26,12 +29,17 @@ export class BootScene extends Scene
         this.load.setPath('maps');
         this.load.tilemapTiledJSON('altstadt', 'altstadt.json');
         this.load.image('tiles-altstadt', 'tiles-altstadt.png');
-        this.load.image('luftbild', 'altstadt-luftbild.jpg');
-        this.load.image('uebersicht', 'altstadt-uebersicht.jpg');
+
+        //  Luftbild und Übersichtsbild braucht nur der Betrachter (spart Texturspeicher im Spiel)
+        if (VIEWER_MODE)
+        {
+            this.load.image('luftbild', 'altstadt-luftbild.jpg');
+            this.load.image('uebersicht', 'altstadt-uebersicht.jpg');
+        }
     }
 
     create ()
     {
-        this.scene.start('MapViewerScene');
+        this.scene.start(VIEWER_MODE ? 'MapViewerScene' : 'GameScene');
     }
 }

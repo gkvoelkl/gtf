@@ -1,9 +1,11 @@
 import { AUTO, Game, Scale } from 'phaser';
 import { BootScene } from './scenes/BootScene';
+import { GameScene } from './scenes/GameScene';
 import { MapViewerScene } from './scenes/MapViewerScene';
 import { MapViewerUIScene } from './scenes/MapViewerUIScene';
+import { UIScene } from './scenes/UIScene';
 
-//  Meilenstein 0: nur Karten-Betrachter. Spielszenen folgen ab Meilenstein 1.
+//  Meilenstein 1: fahrbarer Prototyp. Der Karten-Betrachter bleibt über `?viewer` erreichbar.
 const config: Phaser.Types.Core.GameConfig = {
     type: AUTO,
     title: 'Get the Food! Regensburg Edition',
@@ -20,6 +22,8 @@ const config: Phaser.Types.Core.GameConfig = {
     },
     scene: [
         BootScene,
+        GameScene,
+        UIScene,
         MapViewerScene,
         MapViewerUIScene
     ]

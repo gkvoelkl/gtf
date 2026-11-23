@@ -40,26 +40,28 @@ Reihenfolge: Meilenstein für Meilenstein – Meilenstein 1 startet erst nach Fr
 
 ### Review (durch dich)
 - [x] Entscheidungen: Gesandten-/Ludwigstraße bleiben Polizei-Achsen · Parks für Autos befahrbar · Erweiterung Ost/Süd umgesetzt
-- [ ] Altstadt auf den ersten Blick erkennbar? (Donaubogen, Brücken, Dom)
-- [ ] Lagen der Plätze grob stimmig?
-- [ ] Gassen eng und verwinkelt genug für Verfolgungsjagden?
-- [ ] Genug befahrbare Hauptachsen für Streifenwagen?
-- [ ] Lokale (McDonau's, Porta Pizzetoria, Dom-Döner, Rußige Wurstkuchl, Eis-Eis-Brücke) sinnvoll platziert?
-- [ ] Ausschnitt groß genug für eine 90-Sekunden-Lieferung?
-- [ ] Karte auf dem Handy im Browser geprüft und freigegeben
-- [ ] Änderungswünsche aus dem Review eingearbeitet
+- [x] Altstadt auf den ersten Blick erkennbar? (Donaubogen, Brücken, Dom)
+- [x] Lagen der Plätze grob stimmig?
+- [x] Gassen eng und verwinkelt genug für Verfolgungsjagden?
+- [x] Genug befahrbare Hauptachsen für Streifenwagen?
+- [x] Lokale (McDonau's, Porta Pizzetoria, Dom-Döner, Rußige Wurstkuchl, Eis-Eis-Brücke) sinnvoll platziert?
+- [x] Ausschnitt groß genug für eine 90-Sekunden-Lieferung?
+- [x] Karte auf dem Handy im Browser geprüft und freigegeben
+- [x] Änderungswünsche aus dem Review eingearbeitet
 
 ---
 
 ## Meilenstein 1 – Fahrbarer Prototyp (§9)
-- [ ] Szenen-Grundgerüst: `BootScene`, `GameScene` (§2)
-- [ ] Freigegebene Altstadt-Karte laden, Kollisionen aus `buildings` / `water`
-- [ ] Spielerauto (Klapperkiste) mit Arcade-Fahrphysik (Werte aus `balance.json` → `player`)
-- [ ] Kollision mit Gebäuden und Wasser
-- [ ] Kamera folgt dem Spieler
-- [ ] Touch: virtueller Joystick links (Lenken + Gas) (§8)
-- [ ] Desktop: WASD / Pfeiltasten (§8)
-- [ ] Performance-Check: 60 FPS auf Mittelklasse-Handy
+- [x] Szenen-Grundgerüst: `BootScene`, `GameScene`, `UIScene` (Overlay); Karten-Betrachter weiter über `?viewer` (§2)
+- [x] Freigegebene Karte laden, Kollision über Befahrbarkeits-Raster (`Passability`, Tile-Eigenschaft `car`)
+- [x] Spielerauto (Klapperkiste) mit Arcade-Fahrphysik (Werte aus `balance.json` → `player`)
+- [x] Kollision mit Gebäuden, Wasser, Gassen, Gleisen; Entlanggleiten an Wänden
+- [x] Kamera folgt dem Spieler (Vorausschau in Fahrtrichtung, zoomt bei Tempo etwas heraus)
+- [x] Touch: schwebender Joystick links – Richtung zeigen = dorthin fahren, Auslenkung = Gas (§8)
+- [x] Desktop: WASD / Pfeiltasten (Gas, Bremse/Rückwärts, Lenken) (§8)
+- [x] Performance-Check Desktop: 60 FPS, JS-Heap ≈ 190 MB
+- [ ] Performance-Check: 60 FPS auf Mittelklasse-Handy (FPS-Anzeige oben rechts)
+- [ ] Fahrgefühl auf dem Handy abnehmen (Werte in `balance.json` → `player`, `camera`, `touch`)
 - **Fertig, wenn:** man auf dem Handy flüssig durch die Karte fahren kann.
 
 ---
