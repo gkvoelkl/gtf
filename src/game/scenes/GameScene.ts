@@ -4,7 +4,7 @@ import { BOSSES, food, SHOPS } from '../data/gameData';
 import { createPlaceholderTextures, PLAYER_CAR_BODY, TEX_PLAYER_CAR } from '../gfx/placeholders';
 import { DriveInput } from '../input/DriveInput';
 import { Passability } from '../map/Passability';
-import { readMarkers } from '../map/tiled';
+import { readLabels, readMarkers } from '../map/tiled';
 import { type NavTarget, Navigator } from '../nav/Navigator';
 import { Inventory } from '../systems/Inventory';
 import { GAME_OVER, OrderSystem, shopTarget } from '../systems/OrderSystem';
@@ -12,6 +12,7 @@ import { RobberySystem } from '../systems/RobberySystem';
 import { RunState } from '../systems/RunState';
 import { Car } from '../vehicles/Car';
 import { PoiView } from '../view/PoiView';
+import { WorldLabels } from '../view/WorldLabels';
 import type { UIScene } from './UIScene';
 
 //  Längster berücksichtigter Frame; verhindert Sprünge durch Wände nach Tab-Wechsel oder Rucklern.
@@ -50,6 +51,7 @@ export class GameScene extends Scene
     private metersPerPx = 5 / 16;
     private shopViews = new Map<string, PoiView>();
     private bossViews = new Map<string, PoiView>();
+    private labels: WorldLabels;
 
     constructor ()
     {
@@ -78,6 +80,7 @@ export class GameScene extends Scene
         this.metersPerPx = metersPerTile / map.tileWidth;
 
         const markers = readMarkers(map);
+        this.labels = new WorldLabels(this, readLabels(map), balance.mapLabels);
 
         //  Die Szene wird bei „Nochmal“ neu gestartet, die Instanz bleibt: Ansichten zurücksetzen
         this.shopViews = new Map();
@@ -146,6 +149,7 @@ export class GameScene extends Scene
         this.updateNavigator();
         this.updateViews(time);
         this.updateCamera();
+        this.labels.update(this.cameras.main);
     }
 
     //  Ziele für die Navi-Auswahl: Lokale und Verstecke, für die aktive Bestellung wichtige zuerst
@@ -266,10 +270,15 @@ export class GameScene extends Scene
     private updateCamera ()
     {
         const cam = this.cameras.main;
-        const { lookAheadSec, zoomLerp } = balance.camera;
+        const { lookAheadSec, zoomLerp, carScreenY, carScreenYPortrait } = balance.camera;
 
         cam.setZoom(PMath.Linear(cam.zoom, this.targetZoom(), zoomLerp));
+
+        //  Auto etwas unter der Bildmitte, weil oben das HUD liegt (im Hochformat noch tiefer)
+        const screenY = cam.height > cam.width ? carScreenYPortrait : carScreenY;
+        const lower = (screenY - 0.5) * cam.height / cam.zoom;
+
         //  Vorausschau in Fahrtrichtung (der Follow-Offset wird vom Ziel abgezogen)
-        cam.setFollowOffset(-this.car.velocityX * lookAheadSec, -this.car.velocityY * lookAheadSec);
+        cam.setFollowOffset(-this.car.velocityX * lookAheadSec, -this.car.velocityY * lookAheadSec + lower);
     }
 }

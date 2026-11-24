@@ -282,7 +282,7 @@ WOEHRD_LINK = (726680, 726790, 5434600)
 
 # Landmarken: (Name, lat, lon, max. Radius in m). Bei Toren bleibt die Durchfahrt frei.
 LANDMARKS = [
-    ("Dom St. Peter", 49.01944, 12.09848, 55),
+    ("Dom", 49.01944, 12.09848, 55),
     ("Brückturm", 49.02129, 12.09710, 9),
     ("Porta Praetoria", 49.02055, 12.09955, 10),
     ("Altes Rathaus", 49.01972, 12.09472, 25),
@@ -295,6 +295,12 @@ GATES = {"Brückturm", "Ostentor"}
 # Stadien: Tribünen liegen im Kataster als Nebengebäude auf einer Sportfläche -> alle Gebäudepixel
 # im Radius werden Landmarke, das Spielfeld bleibt Rasen (über die offenen Ecken erreichbar).
 STANDS = {"Jahnstadion"}
+
+# Straßennamen: Abstand der Beschriftungen entlang einer Straße und Mindestabstand gleicher Namen
+STREET_LABEL_SPACING_M = 70
+STREET_LABEL_MIN_GAP_M = 50
+# Wiederholte Beschriftung großer Sehenswürdigkeiten: Rasterabstand in Tiles
+LANDMARK_LABEL_SPACING_TILES = 8
 
 # Marker der Objekt-Ebene: (typ, id, Anzeigename, lat, lon, snap, notiz)
 # snap: "car" = auf befahrbare Tile, "scooter" = auch Gasse erlaubt
@@ -482,6 +488,7 @@ def main() -> None:
     lab_px, _ = ndimage.label(bld_px)
     house = house_ids(lab_px, bld)
     landmark_info = []
+    landmark_tiles = {}
     for name, lat, lon, radius in LANDMARKS:
         tx, ty = latlon_tile(lat, lon)
         px, py = int(tx * SUB), int(ty * SUB)
@@ -506,6 +513,7 @@ def main() -> None:
         ground[sel] = 0
         buildings[sel] = T["landmark"]
         landmark_info.append((name, tx, ty))
+        landmark_tiles[name] = np.argwhere(sel)
 
     # water-Ebene + Ufer
     water = np.zeros((H, W), dtype=np.int32)
@@ -660,13 +668,23 @@ def main() -> None:
     for n, lines in by_name.items():
         if n in plaza_names:
             continue
-        # längstes zusammenhängendes Stück (Segmente sind meist schon zusammenhängend)
-        best = max(lines, key=line_len)
-        if line_len(best) < 35:
-            continue
-        (cx, cy), ang = line_midpoint(best)
-        labels.append(make_label(oid, n, cx, cy, ang, "street", 9))
-        oid += 1
+        # Lange Straßen mehrfach beschriften (etwa alle STREET_LABEL_SPACING_M), damit man den Namen
+        # auch unterwegs sieht; Beschriftungen derselben Straße halten Mindestabstand.
+        placed = []
+        min_gap_px = STREET_LABEL_MIN_GAP_M / M_PER_TILE * TILE_PX
+        for line in sorted(lines, key=line_len, reverse=True):
+            length = line_len(line)
+            if length < 35:
+                continue
+            count = max(1, int(length // STREET_LABEL_SPACING_M))
+            for k in range(count):
+                (cx, cy), ang = line_point(line, (k + 0.5) / count)
+                inside = 0 < cx < W * TILE_PX and 0 < cy < H * TILE_PX
+                if not inside or any(math.hypot(cx - px, cy - py) < min_gap_px for px, py in placed):
+                    continue
+                placed.append((cx, cy))
+                labels.append(make_label(oid, n, cx, cy, ang, "street", 9, repeat=bool(placed[:-1])))
+                oid += 1
     largest = {}
     for n, ring in plazas:
         if n not in largest or polygon_mask(ring).sum() > polygon_mask(largest[n]).sum():
@@ -684,6 +702,20 @@ def main() -> None:
     for name, tx, ty in landmark_info:
         labels.append(make_label(oid, name, tx * TILE_PX, ty * TILE_PX - 14, 0, "landmark", 11))
         oid += 1
+        # Große Sehenswürdigkeiten (Dom, Bahnhof, Uni, Stadion) zusätzlich über die Fläche verteilt
+        # beschriften – die Spielkamera zeigt nur wenige Tiles, die Mitte ist oft nicht im Bild.
+        tiles = landmark_tiles[name]
+        spots = [(tx, ty)]
+        g = LANDMARK_LABEL_SPACING_TILES
+        for gy in range(int(tiles[:, 0].min()) + g // 2, int(tiles[:, 0].max()) + 1, g):
+            for gx in range(int(tiles[:, 1].min()) + g // 2, int(tiles[:, 1].max()) + 1, g):
+                d = np.hypot(tiles[:, 1] - gx, tiles[:, 0] - gy)
+                ty2, tx2 = tiles[d.argmin()]
+                if d.min() <= 3 and all(math.hypot(tx2 + 0.5 - sx, ty2 + 0.5 - sy) >= g * 0.6 for sx, sy in spots):
+                    spots.append((tx2 + 0.5, ty2 + 0.5))
+                    labels.append(make_label(oid, name, (tx2 + 0.5) * TILE_PX, (ty2 + 0.5) * TILE_PX, 0,
+                                             "landmark", 11, repeat=True))
+                    oid += 1
 
     # ---------------------------------------------------------- Optik (Autotiles)
     print("Tileset zeichnen …")
@@ -1026,13 +1058,14 @@ def line_len(line) -> float:
     return sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(line, line[1:]))
 
 
-def line_midpoint(line):
+def line_point(line, frac: float):
+    """Punkt bei Anteil `frac` der Linienlänge (Weltpixel) und Schreibwinkel (Grad, immer lesbar)."""
     total = line_len(line)
     acc = 0.0
     for a, b in zip(line, line[1:]):
         seg = math.hypot(b[0] - a[0], b[1] - a[1])
-        if acc + seg >= total / 2 and seg > 0:
-            t = (total / 2 - acc) / seg
+        if acc + seg >= total * frac and seg > 0:
+            t = (total * frac - acc) / seg
             e, n = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
             tx, ty = to_tile(e, n)
             ang = math.degrees(math.atan2(-(b[1] - a[1]), b[0] - a[0]))
@@ -1046,7 +1079,8 @@ def line_midpoint(line):
     return (tx * TILE_PX, ty * TILE_PX), 0.0
 
 
-def make_label(oid: int, text: str, cx: float, cy: float, angle: float, kind: str, size: int) -> dict:
+def make_label(oid: int, text: str, cx: float, cy: float, angle: float, kind: str, size: int,
+               repeat: bool = False) -> dict:
     """Tiled-Textobjekt. Tiled dreht um die linke obere Ecke -> aus dem Mittelpunkt zurückrechnen."""
     w = max(16, round(len(text) * size * 0.58))
     h = round(size * 1.4)
@@ -1057,6 +1091,8 @@ def make_label(oid: int, text: str, cx: float, cy: float, angle: float, kind: st
         "id": oid, "name": text, "type": kind, "visible": True,
         "x": round(cx - ox, 1), "y": round(cy - oy, 1), "width": w, "height": h, "rotation": round(angle, 1),
         "text": {"text": text, "pixelsize": size, "halign": "center", "valign": "center", "wrap": False},
+        # repeat = Wiederholung derselben Beschriftung (für das Spiel); der Viewer zeigt sie erst beim Hineinzoomen
+        "properties": [{"name": "repeat", "type": "bool", "value": repeat}],
     }
 
 

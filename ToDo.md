@@ -96,6 +96,9 @@ Reihenfolge: Meilenstein für Meilenstein – der nächste startet erst nach Fre
 - [x] Spielschleife per Simulation geprüft (Überfall, Lieferung, verpasste Bestellungen bis Game Over)
 - [x] Review-Wünsche Einstieg: erste Bestellungen nur mit kurzer Strecke (wächst pro Lieferung), doppelte Zeit
   für die ersten 4 Lieferungen (mind. 45 s), Hinweiszeile „was als Nächstes?“ für die ersten 3 Lieferungen
+- [x] Beschriftung in der Spielwelt: Straßennamen (etwa alle 70 m, entlang der Straße), Plätze, Gebiete und
+  Sehenswürdigkeiten (gelb, große mehrfach; „Dom“ statt „Dom St. Peter“); nur in Kameranähe erzeugt
+- [x] Kamera: Auto etwas unter der Bildmitte (Hochformat tiefer), damit das HUD die Strecke nicht verdeckt
 - [x] HUD größer: gemeinsamer UI-Maßstab `balance.ui.scale` (1,4), auf schmalen Bildschirmen automatisch begrenzt
 - [x] Navi: Ziel automatisch (Bestellung) oder selbst wählen (Antippen / Taste N, Spiel pausiert),
   Ansagen links/rechts/geradeaus/wenden mit Entfernung, Neuberechnung beim Abkommen von der Route

@@ -356,7 +356,8 @@ export class MapViewerScene extends Scene
 
         for (const { label, text } of this.labelObjects)
         {
-            const visible = this.labelsVisible && (label.kind !== 'street' || zoom >= STREET_LABEL_MIN_ZOOM);
+            const visible = this.labelsVisible
+                && ((label.kind !== 'street' && !label.repeat) || zoom >= STREET_LABEL_MIN_ZOOM);
             text.setVisible(visible).setScale(inv);
         }
 

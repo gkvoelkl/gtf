@@ -10,6 +10,7 @@ export interface MapLabel
     x: number;          // Mittelpunkt in Weltpixeln
     y: number;
     rotation: number;   // Radiant, im Uhrzeigersinn
+    repeat: boolean;    // Wiederholung derselben Beschriftung (dichter fürs Spiel)
 }
 
 export interface MapMarker
@@ -69,7 +70,8 @@ export function readLabels (map: Phaser.Tilemaps.Tilemap): MapLabel[]
             kind: (obj.type || 'street') as LabelKind,
             x: (obj.x ?? 0) + Math.cos(a) * w / 2 - Math.sin(a) * h / 2,
             y: (obj.y ?? 0) + Math.sin(a) * w / 2 + Math.cos(a) * h / 2,
-            rotation: a
+            rotation: a,
+            repeat: getProperty(obj, 'repeat', false)
         };
     });
 }

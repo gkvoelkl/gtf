@@ -7,9 +7,11 @@
     "surfaceSpeed": { "alley": 0.55, "grass": 0.7, "footpath": 0.8, "plaza": 0.85 },
     "capacity": 8
   },
-  "camera": { "viewTiles": 9, "speedZoomOut": 0.12, "zoomLerp": 0.008, "lookAheadSec": 0.45, "followLerp": 0.12 },
+  "camera": { "viewTiles": 9, "speedZoomOut": 0.12, "zoomLerp": 0.008, "lookAheadSec": 0.45, "followLerp": 0.12,
+    "carScreenY": 0.58, "carScreenYPortrait": 0.66 },
   "touch": { "joystickRadius": 56, "deadZone": 0.12 },
   "ui": { "scale": 1.4, "panelBaseWidth": 260 },
+  "mapLabels": { "street": 14, "plaza": 15, "landmark": 18, "area": 22, "marginPx": 200 },
   "navigation": {
     "costs": { "road": 5, "bridge_iron": 5, "plaza": 6, "footpath": 7, "grass": 8, "alley": 10 },
     "fallbackCost": 6, "edgePenalty": 4, "simplifyTiles": 2, "mergeTiles": 6,
