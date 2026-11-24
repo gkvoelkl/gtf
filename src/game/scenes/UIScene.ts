@@ -7,6 +7,7 @@ import { VirtualJoystick } from '../input/VirtualJoystick';
 import { type Delivery, type Order, ORDER_DONE, ORDER_FAILED, ORDER_INCOMPLETE, ORDER_NEW } from '../systems/OrderSystem';
 import { getSettings } from '../settings';
 import { HORN, KETCHUP_EMPTY, KETCHUP_THROWN } from '../systems/GadgetSystem';
+import { HELI_ARRIVED, HELI_DONUT } from '../systems/Helicopter';
 import { POLICE_STUNNED, ROADBLOCKS_CHANGED } from '../systems/PoliceSystem';
 import { ROBBERY_END, ROBBERY_PORTION, ROBBERY_START, type RobberyEndReason, type ShopState } from '../systems/RobberySystem';
 import { WANTED_CHANGED } from '../systems/WantedSystem';
@@ -311,8 +312,18 @@ export class UIScene extends Scene
         bus.on(POLICE_STUNNED, () => this.toasts.show('🍅 Streife schleudert im Ketchup!', '#ff7070'));
         bus.on(KETCHUP_EMPTY, () => this.toasts.show('Kein Ketchup mehr – kommt gleich nach.', '#ff9f1a'));
         bus.on(HORN, (count: number) => this.toasts.show(count ? `${pick(HORN_LINES)} Streife erschrickt!` : pick(HORN_LINES)));
-        bus.on(ROADBLOCKS_CHANGED, (on: boolean) => {
-            this.toasts.show(on ? '🚧 Straßensperren auf den Autobrücken!' : 'Straßensperren aufgehoben.', on ? '#ff9f1a' : '#ffffff');
+        bus.on(ROADBLOCKS_CHANGED, (kind: 'bridges' | 'exits', on: boolean) => {
+            const where = kind === 'bridges' ? 'auf den Autobrücken' : 'an allen Altstadt-Ausgängen – nur Gassen sind noch frei';
+            this.toasts.show(on ? `🚧 Straßensperren ${where}!` : 'Straßensperren aufgehoben.', on ? '#ff9f1a' : '#ffffff');
+        });
+        bus.on(HELI_ARRIVED, () => {
+            this.toasts.show('🚁 Polizei-Hubschrauber! Raus aus dem Lichtkegel!', '#ff9f1a');
+            this.toasts.show('Funk: „Hier Adler 1. Ich seh was Pinkes. Moment, ich ess noch auf.“');
+        });
+        bus.on(HELI_DONUT, (pause: boolean) => {
+            this.toasts.show(pause
+                ? '🍩 Der Pilot macht Donut-Pause – Licht aus, jetzt verschwinden!'
+                : '🚁 Donut alle. Der Lichtkegel ist wieder an.', pause ? '#7dff8a' : '#ff9f1a');
         });
         bus.on(VEHICLE_CHANGED, (vehicle: string) => {
             this.toasts.show(vehicle === 'scooter'

@@ -16,6 +16,10 @@
   "garage": { "zoneRadiusPx": 30, "stopSpeed": 18 },
   "ketchup": { "ammo": 3, "maxAmmo": 5, "regenSec": 15, "puddleRadiusPx": 12, "puddleSec": 10, "cooldownSec": 0.4,
     "dropBehindPx": 10 },
+  "helicopter": {
+    "fromStars": 4, "speed": 150, "accel": 220, "lightRadiusPx": 34, "searchRadiusPx": 70,
+    "donutEverySec": 20, "donutSec": 4, "spawnDistPx": 420
+  },
   "horn": { "radiusPx": 90, "cooldownSec": 3, "startleSec": 0.9 },
   "camera": { "viewTiles": 9, "speedZoomOut": 0.12, "zoomLerp": 0.008, "lookAheadSec": 0.45, "followLerp": 0.12,
     "carScreenY": 0.58, "carScreenYPortrait": 0.66 },
@@ -31,8 +35,9 @@
   "police": {
     "maxSpeed": 155, "catchSeconds": 2.0, "ketchupStunSec": 2.0,
     "car": { "maxSpeed": 155, "accel": 200, "turnRate": 3.4, "hitboxPx": 8, "cornerNudgePx": 8 },
-    "carsPerStar": [0, 1, 3, 4], "aggressiveFromStars": 2, "aggressiveSpeedFactor": 1.12,
-    "roadblockFromStars": 3,
+    "carsPerStar": [0, 1, 3, 4, 5, 6], "aggressiveFromStars": 2, "aggressiveSpeedFactor": 1.12,
+    "roadblockFromStars": 3, "exitBlockFromStars": 5,
+    "altstadtUtm": { "west": 725760, "south": 5433560, "east": 727100, "north": 5434700 },
     "sightRadiusPx": 260, "repathSec": 0.6, "lookAheadTiles": 4, "slowTurnDeg": 40,
     "catchRadiusPx": 11, "catchDecayPerSec": 1, "catchTimePenaltySec": 20,
     "stunSpinRate": 9, "bumpPush": 0.5, "bumpSpeedLoss": 2.5,
@@ -45,7 +50,7 @@
   },
   "disguise": { "zoneRadiusPx": 30, "stopSpeed": 18, "cooldownSec": 60 },
   "delivery": { "zoneRadiusPx": 30, "stopSpeed": 18 },
-  "wanted": { "decayDelaySec": 6, "decayPerSec": 0.15, "disguiseReduction": 2, "maxStars": 3 },
+  "wanted": { "decayDelaySec": 6, "decayPerSec": 0.15, "disguiseReduction": 2, "maxStars": 5 },
   "heat": { "coolPerSec": 1.2, "coldThreshold": 40, "iceMultiplier": 2 },
   "orders": {
     "baseTimeSec": 90, "refRouteMeters": 1500, "fixedShare": 0.5, "minTimeSec": 45,

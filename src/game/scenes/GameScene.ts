@@ -12,6 +12,7 @@ import { FoodHeatSystem } from '../systems/FoodHeatSystem';
 import { Inventory } from '../systems/Inventory';
 import { GAME_OVER, OrderSystem, shopTarget } from '../systems/OrderSystem';
 import { GadgetSystem } from '../systems/GadgetSystem';
+import { Helicopter } from '../systems/Helicopter';
 import { POLICE_CAUGHT, PoliceSystem, ROADBLOCKS_CHANGED } from '../systems/PoliceSystem';
 import {
     ROBBERY_END, ROBBERY_PORTION, ROBBERY_START, RobberySystem, SHOP_MOVED, type ShopState
@@ -69,6 +70,7 @@ export class GameScene extends Scene
     police: PoliceSystem;
     gadgets: GadgetSystem;
     heat: FoodHeatSystem;
+    heli: Helicopter;
 
     private car: Car;
     private drive: DriveInput;
@@ -135,8 +137,17 @@ export class GameScene extends Scene
 
         this.navigator = new Navigator(this.passability, balance.navigation, this.metersPerPx);
         this.wanted = new WantedSystem(balance.wanted, this.bus);
+        //  Altstadt-Rechteck (UTM) -> Weltpixel, für die Ausgangssperren bei ★★★★★
+        const originE = Number(props.find((p) => p.name === 'originE')?.value ?? 0);
+        const originN = Number(props.find((p) => p.name === 'originN')?.value ?? 0);
+        const box = balance.police.altstadtUtm;
+        const altstadt = {
+            x0: (box.west - originE) / this.metersPerPx, x1: (box.east - originE) / this.metersPerPx,
+            y0: (originN - box.north) / this.metersPerPx, y1: (originN - box.south) / this.metersPerPx
+        };
         this.police = new PoliceSystem(this, this.passability, markers, balance.police, POLICE_TUNING,
-            balance.navigation, this.wanted, this.bus);
+            balance.navigation, this.wanted, this.bus, altstadt);
+        this.heli = new Helicopter(this, balance.helicopter, this.wanted, this.bus);
         this.gadgets = new GadgetSystem(this, balance.ketchup, balance.horn, this.police, this.bus);
 
         //  Tarnung (§7.3): Waschanlage und Perücken-Paradies
@@ -180,6 +191,7 @@ export class GameScene extends Scene
         this.bus.on(ROBBERY_PORTION, (shop: ShopState, _type: unknown, wantedDelta: number) => {
             this.wanted.add(wantedDelta);
             this.police.reportAt(shop.x, shop.y);
+            this.heli.reportAt(shop.x, shop.y);
         });
 
         //  Besondere Lokale: Donau-Donuts = sofort Höchststufe, Burger Kaiser wirft Gurken
@@ -253,7 +265,15 @@ export class GameScene extends Scene
         }
 
         this.police.update(car, this.cameras.main.worldView, dt);
-        this.wanted.update(this.police.seen, dt);
+        this.heli.update(car, dt);
+
+        //  Hubschrauber sieht von oben: hält die Fahndung und verrät den Streifen die Position
+        if (this.heli.seen)
+        {
+            this.police.reportAt(car.x, car.y);
+        }
+
+        this.wanted.update(this.police.seen || this.heli.seen, dt);
         this.gadgets.update(dt);
         this.heat.update(dt);
         this.updateGarage();
@@ -293,6 +313,7 @@ export class GameScene extends Scene
             const before = this.wanted.stars;
             this.wanted.reduce(balance.wanted.disguiseReduction);
             this.police.loseTrack();
+            this.heli.loseTrack();
             this.disguiseTimer = 10;
             this.bus.emit(DISGUISED, d.name, before);
         }

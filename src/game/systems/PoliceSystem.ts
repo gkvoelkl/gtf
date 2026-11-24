@@ -14,6 +14,7 @@ export interface PoliceTuning
     aggressiveFromStars: number;
     aggressiveSpeedFactor: number;
     roadblockFromStars: number;
+    exitBlockFromStars: number;     // ★★★★★: Ausgänge der Altstadt gesperrt
     sightRadiusPx: number;
     repathSec: number;
     lookAheadTiles: number;
@@ -39,7 +40,19 @@ export interface RouteCostTuning
 
 export const POLICE_CAUGHT = 'police-caught';           // ()
 export const POLICE_STUNNED = 'police-stunned';         // (count)
-export const ROADBLOCKS_CHANGED = 'roadblocks-changed'; // (active: boolean)
+export const ROADBLOCKS_CHANGED = 'roadblocks-changed'; // (kind: 'bridges' | 'exits', active: boolean)
+
+//  Rechteck der Altstadt in Weltpixeln (Nordkante = Donau, dort sperren die Brückensperren)
+export interface AreaRect
+{
+    x0: number;
+    y0: number;
+    x1: number;
+    y1: number;
+}
+
+//  Untergründe, auf denen Ausgangssperren stehen (Gassen bleiben offen – sie sind der Fluchtweg)
+const EXIT_BLOCK_KINDS = new Set(['road', 'plaza', 'footpath', 'grass']);
 
 type UnitState = 'chase' | 'leaving';
 
@@ -83,8 +96,10 @@ export class PoliceSystem
     private blink = 0;
     private normalTuning: CarTuning;
     private fastTuning: CarTuning;
-    private roadblocks: Roadblock[] = [];
-    private roadblocksOn = false;
+    private bridgeBlocks: Roadblock[] = [];
+    private exitBlocks: Roadblock[] = [];
+    private bridgesOn = false;
+    private exitsOn = false;
 
     constructor (
         private scene: Phaser.Scene,
@@ -94,7 +109,8 @@ export class PoliceSystem
         carTuning: CarTuning,
         routeTuning: RouteCostTuning,
         private wanted: WantedSystem,
-        private bus: Events.EventEmitter
+        private bus: Events.EventEmitter,
+        altstadt?: AreaRect
     )
     {
         this.normalTuning = carTuning;
@@ -102,7 +118,8 @@ export class PoliceSystem
         this.spawns = markers.filter((m) => m.type === 'spawn_police' || m.type === 'police_station');
         this.field = new RouteField(passability.width, passability.height,
             routeCosts(passability, 'police', routeTuning.costs, routeTuning.fallbackCost, routeTuning.edgePenalty));
-        this.roadblocks = this.findRoadblocks();
+        this.bridgeBlocks = this.findBridgeBlocks();
+        this.exitBlocks = altstadt ? this.findExitBlocks(altstadt) : [];
     }
 
     //  Ort eines Verbrechens: die Polizei weiß, wo sie suchen muss
@@ -170,7 +187,8 @@ export class PoliceSystem
         const t = this.tuning;
         const stars = this.wanted.stars;
 
-        this.updateRoadblocks(stars >= t.roadblockFromStars, player);
+        this.bridgesOn = this.toggleBlocks(this.bridgeBlocks, this.bridgesOn, stars >= t.roadblockFromStars, player, 'bridges');
+        this.exitsOn = this.toggleBlocks(this.exitBlocks, this.exitsOn, stars >= t.exitBlockFromStars, player, 'exits');
         this.manageUnits(stars, player, view, dt);
 
         //  Sicht: sieht irgendein Streifenwagen den Spieler?
@@ -442,7 +460,7 @@ export class PoliceSystem
     // ------------------------------------------------------------------ Straßensperren
 
     //  Autobrücken (Tile-Untergrund bridge_iron): die mittleren zwei Querreihen werden gesperrt
-    private findRoadblocks (): Roadblock[]
+    private findBridgeBlocks (): Roadblock[]
     {
         const w = this.passability.width;
         const ts = this.passability.tileSize;
@@ -466,17 +484,86 @@ export class PoliceSystem
         });
     }
 
-    private updateRoadblocks (on: boolean, player: Car)
+    //  Altstadt-Ausgänge: befahrbare Tiles (außer Gassen) auf der West-, Süd- und Ostkante des Rechtecks,
+    //  zu zusammenhängenden Sperrstellen gruppiert
+    private findExitBlocks (area: AreaRect): Roadblock[]
     {
-        if (on === this.roadblocksOn)
+        const ts = this.passability.tileSize;
+        const w = this.passability.width;
+        const x0 = Math.floor(area.x0 / ts);
+        const x1 = Math.floor(area.x1 / ts);
+        const y0 = Math.floor(area.y0 / ts);
+        const y1 = Math.floor(area.y1 / ts);
+        const ring = new Map<number, boolean>();   // Tile -> Straße läuft Nord-Süd (Südkante)?
+        const add = (x: number, y: number, alongY: boolean) => {
+            const kind = this.passability.kindAtWorld((x + 0.5) * ts, (y + 0.5) * ts);
+
+            if (EXIT_BLOCK_KINDS.has(kind) && this.passability.isPassable('car', x, y))
+            {
+                ring.set(y * w + x, alongY);
+            }
+        };
+
+        for (let y = y0; y <= y1; y++)
         {
-            return;
+            add(x0, y, false);
+            add(x1, y, false);
         }
 
-        this.roadblocksOn = on;
+        for (let x = x0; x <= x1; x++)
+        {
+            add(x, y1, true);
+        }
+
+        const blocks: Roadblock[] = [];
+        const seen = new Set<number>();
+
+        for (const start of ring.keys())
+        {
+            if (seen.has(start))
+            {
+                continue;
+            }
+
+            const tiles: number[] = [];
+            const stack = [start];
+            seen.add(start);
+
+            while (stack.length)
+            {
+                const u = stack.pop()!;
+                tiles.push(u);
+
+                for (const v of [u - 1, u + 1, u - w, u + w])
+                {
+                    if (ring.has(v) && !seen.has(v))
+                    {
+                        seen.add(v);
+                        stack.push(v);
+                    }
+                }
+            }
+
+            const cx = tiles.reduce((sum, i) => sum + (i % w), 0) / tiles.length;
+            const cy = tiles.reduce((sum, i) => sum + Math.floor(i / w), 0) / tiles.length;
+            blocks.push({ tiles, x: (cx + 0.5) * ts, y: (cy + 0.5) * ts, alongY: ring.get(start)!, visuals: [] });
+        }
+
+        return blocks;
+    }
+
+    //  Sperren einer Gruppe auf- oder abbauen; gibt den neuen Zustand zurück
+    private toggleBlocks (blocks: Roadblock[], current: boolean, on: boolean, player: Car,
+        kind: 'bridges' | 'exits'): boolean
+    {
+        if (on === current || !blocks.length)
+        {
+            return on;
+        }
+
         const ts = this.passability.tileSize;
 
-        for (const block of this.roadblocks)
+        for (const block of blocks)
         {
             //  nicht direkt auf dem Spieler aufbauen
             if (on && Math.hypot(block.x - player.x, block.y - player.y) < ts * 3)
@@ -497,7 +584,9 @@ export class PoliceSystem
             }
         }
 
-        this.bus.emit(ROADBLOCKS_CHANGED, on);
+        this.bus.emit(ROADBLOCKS_CHANGED, kind, on);
+
+        return on;
     }
 
     private drawRoadblock (block: Roadblock): Phaser.GameObjects.GameObject[]

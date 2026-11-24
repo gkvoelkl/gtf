@@ -3,7 +3,7 @@
 Abgeleitet aus `GAME_DESIGN.md`. Abschnittsverweise (§) beziehen sich auf das Design-Dokument.
 Reihenfolge: Meilenstein für Meilenstein – der nächste startet erst nach Freigabe des vorherigen.
 
-**Stand (24.11.2026):** Meilenstein 0–3 freigegeben · Meilenstein 4 in Arbeit (Etappen A und B fertig).
+**Stand (24.11.2026):** Meilenstein 0–3 freigegeben · Meilenstein 4 in Arbeit (Etappen A–C fertig).
 
 ---
 
@@ -164,9 +164,13 @@ Reihenfolge: Meilenstein für Meilenstein – der nächste startet erst nach Fre
   für Tastatur und Joystick; Einstellungen in `localStorage` (`src/game/settings.ts`, mit try/catch)
 - [x] Highscore (Geld, Lieferungen) in `localStorage`, „Neuer Rekord!“ im Game Over
 
-**Etappe C – Polizei ★★★★/★★★★★**
-- [ ] ★★★★ Hubschrauber mit Suchkegel (Pilot isst Donut)
-- [ ] ★★★★★ Polizei sperrt Altstadt-Ausgänge
+**Etappe C – Polizei ★★★★/★★★★★ (fertig)**
+- [x] Fahndung bis ★★★★★ (`wanted.maxStars` = 5); Streifen je Stern 0/1/3/4/5/6
+- [x] ★★★★ Hubschrauber (`Helicopter.ts`): fliegt über Häuser, Lichtkegel am Boden = gesehen (Fahndung sinkt
+  nicht, Streifen bekommen die Position); ohne Sicht kreist er um den letzten bekannten Ort; alle 20 s
+  4 s Donut-Pause (Licht aus); Tarnung lässt auch ihn die Spur verlieren
+- [x] ★★★★★ Altstadt-Ausgänge gesperrt: alle Straßen/Plätze/Grünflächen auf West-, Süd- und Ostkante des
+  Altstadt-Rechtecks (`police.altstadtUtm`), zusätzlich zu den Brückensperren ab ★★★ – Gassen bleiben frei
 
 **Etappe D – Extras**
 - [ ] Navi mit Straßennamen („rechts in die Goliathstraße“) – Straßenname je Tile im Karten-Build ablegen

@@ -5,6 +5,7 @@ export const TEX_PLAYER_CAR = 'car-player';
 export const TEX_SCOOTER = 'scooter-player';
 export const TEX_POLICE = ['car-police-a', 'car-police-b'];   // Blaulicht abwechselnd
 export const TEX_KETCHUP = 'ketchup-puddle';
+export const TEX_HELI = 'heli-police';
 
 //  Karosserie der Klapperkiste und des Streifenwagens: 13 × 7 px (≈ 4 × 2,2 m)
 export const PLAYER_CAR_BODY = { width: 13, height: 7 };
@@ -46,6 +47,14 @@ export function createPlaceholderTextures (scene: Phaser.Scene)
     k.fillStyle(0xff4a4a, 0.8).fillCircle(10, 10, 3);
     k.generateTexture(TEX_KETCHUP, 24, 24);
     k.destroy();
+
+    //  Polizei-Hubschrauber (von oben, Front nach Osten): Kanzel, Rumpf, Heckausleger
+    const h = scene.make.graphics({}, false);
+    h.fillStyle(0x1f3f8f).fillEllipse(9, 5, 12, 8);
+    h.fillStyle(0xf4f6fb).fillRect(0, 4, 6, 2).fillRect(0, 2, 2, 6);
+    h.fillStyle(0x9fd3ff).fillEllipse(12, 5, 4, 5);
+    h.generateTexture(TEX_HELI, 16, 10);
+    h.destroy();
 }
 
 function drawCar (scene: Phaser.Scene, key: string, body: number, edge: number, roof: number,
