@@ -2,11 +2,11 @@
   "player": {
     "maxSpeed": 170, "accel": 220, "turnRate": 3.6, "driftBoost": 1.3,
     "brakeDecel": 480, "coastDecel": 160, "reverseMaxSpeed": 70, "reverseAccel": 160,
-    "fullSteerSpeed": 50, "pivotSteer": 0.5, "steerResponse": 6, "highSpeedSteerLoss": 0.3,
+    "fullSteerSpeed": 20, "pivotSteer": 0.5, "steerResponse": 16, "highSpeedSteerLoss": 0.1,
     "hitboxPx": 8, "cornerNudgePx": 6, "nudgeSpeed": 60,
     "surfaceSpeed": { "alley": 0.55, "grass": 0.7, "footpath": 0.8, "plaza": 0.85 }
   },
-  "camera": { "viewTiles": 14, "speedZoomOut": 0.12, "zoomLerp": 0.008, "lookAheadSec": 0.35, "followLerp": 0.12 },
+  "camera": { "viewTiles": 9, "speedZoomOut": 0.12, "zoomLerp": 0.008, "lookAheadSec": 0.45, "followLerp": 0.12 },
   "touch": { "joystickRadius": 56, "deadZone": 0.12 },
   "police": { "maxSpeed": 200, "catchSeconds": 2.0, "ketchupStunSec": 2.0 },
   "robbery": { "secondsPerPortion": 1.5, "maxPortions": 4, "wantedPerPortion": 0.5, "shopCooldownSec": 45 },
