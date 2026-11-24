@@ -30,6 +30,7 @@ const GARAGE_COLOR = 0x8a8a8a;
 
 export const VEHICLE_CHANGED = 'vehicle-changed';   // (vehicle)
 export const GARAGE_REFUSED = 'garage-refused';     // (loot, capacity) – zu viel Beute für den Roller
+export const LOOT_SEIZED = 'loot-seized';           // (lost: [FoodType, number][], penaltySec) – erwischt
 
 //  Fahrwerte: Klapperkiste = balance.player; Roller und Streifenwagen überschreiben einzelne Werte
 const CAR_TUNING: CarTuning = balance.player;
@@ -160,10 +161,13 @@ export class GameScene extends Scene
 
         //  Erwischt: Beute weg, Fahndung 0, Zeitstrafe, Polizei zieht ab
         this.bus.on(POLICE_CAUGHT, () => {
+            const lost = this.inventory.entries();
             this.inventory.clear();
             this.wanted.clear();
             this.orders.penalty(balance.police.catchTimePenaltySec);
             this.police.standDown();
+            this.cameras.main.flash(350, 255, 40, 40).shake(280, 0.006);
+            this.bus.emit(LOOT_SEIZED, lost, balance.police.catchTimePenaltySec);
         });
 
         //  Straßensperren ändern, wohin das Navi fahren kann
