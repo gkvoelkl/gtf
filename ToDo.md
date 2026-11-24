@@ -94,8 +94,8 @@ Reihenfolge: Meilenstein für Meilenstein – der nächste startet erst nach Fre
   - [x] Meldungen: Überfall, Kassierer-Spruch, +1 Portion, Kofferraum voll, Lieferung, Strike
 - [x] `GameOverScene` (Bilanz, „Nochmal“)
 - [x] Spielschleife per Simulation geprüft (Überfall, Lieferung, verpasste Bestellungen bis Game Over)
-- [x] Review-Wünsche Einstieg: erste Bestellungen nur mit kurzer Strecke (wächst pro Lieferung), doppelte Zeit
-  für die ersten 4 Lieferungen (mind. 45 s), Hinweiszeile „was als Nächstes?“ für die ersten 3 Lieferungen
+- [x] Review-Wünsche Einstieg: erste Bestellungen nur mit kurzer Strecke (wächst pro Lieferung), 3,5-fache Zeit
+  für die ersten 4 Lieferungen (mind. 150 s) zum Eingewöhnen, Hinweiszeile „was als Nächstes?“ für die ersten 3 Lieferungen
 - [x] Beschriftung in der Spielwelt: Straßennamen (etwa alle 70 m, entlang der Straße), Plätze, Gebiete und
   Sehenswürdigkeiten (gelb, große mehrfach; „Dom“ statt „Dom St. Peter“); nur in Kameranähe erzeugt
 - [x] Rund 30 weitere Sehenswürdigkeiten beschriftet (Koordinaten aus Wikidata, Liste `SIGHTS`)

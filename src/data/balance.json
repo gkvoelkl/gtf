@@ -30,7 +30,7 @@
     "baseTimeSec": 90, "refRouteMeters": 1500, "fixedShare": 0.5, "minTimeSec": 45,
     "firstOrderDelaySec": 3, "nextOrderDelaySec": 5, "maxActive": 1, "strikesToLose": 3,
     "startMaxRouteMeters": 900, "routeGrowthPerDelivery": 700,
-    "beginnerDeliveries": 4, "beginnerTimeFactor": 2
+    "beginnerDeliveries": 4, "beginnerTimeFactor": 3.5, "beginnerMinTimeSec": 150
   },
   "rewards": { "perPortion": 25, "coldMultiplier": 0.5, "respectPerDelivery": 1 }
 }

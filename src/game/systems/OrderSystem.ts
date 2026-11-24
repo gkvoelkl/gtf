@@ -18,6 +18,7 @@ export interface OrderTuning
     routeGrowthPerDelivery: number; // … wächst pro Lieferung um so viel
     beginnerDeliveries: number;     // so viele Lieferungen lang gibt es mehr Zeit …
     beginnerTimeFactor: number;     // … mit diesem Faktor
+    beginnerMinTimeSec: number;     // … und mindestens so viel Zeit
 }
 
 export interface RewardTuning
@@ -251,10 +252,11 @@ export class OrderSystem
     {
         const t = this.tuning;
         const route = this.routePx(items.map((i) => i.type), x, y, bossX, bossY) * this.metersPerPx / t.refRouteMeters;
-        const beginner = this.state.deliveries < t.beginnerDeliveries ? t.beginnerTimeFactor : 1;
-        const limit = t.baseTimeSec * (t.fixedShare + (1 - t.fixedShare) * route) * boss.timeFactor * beginner;
+        const beginner = this.state.deliveries < t.beginnerDeliveries;
+        const limit = t.baseTimeSec * (t.fixedShare + (1 - t.fixedShare) * route) * boss.timeFactor
+            * (beginner ? t.beginnerTimeFactor : 1);
 
-        return Math.max(t.minTimeSec, Math.round(limit));
+        return Math.max(beginner ? t.beginnerMinTimeSec : t.minTimeSec, Math.round(limit));
     }
 
     //  Geschätzte Strecke (px): Luftlinie Auto -> nächstes passendes Lokal je Essen (der Reihe nach) -> Versteck
