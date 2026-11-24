@@ -4,10 +4,11 @@ import type { Order } from '../systems/OrderSystem';
 import { formatTime, UI_PANEL, uiText } from './style';
 
 const WIDTH = 230;
-const HEIGHT = 54;
+const HEIGHT = 62;
 const HURRY_SEC = 15;
 
-//  Aktive Bestellung oben in der Mitte: Boss-Porträt, Essen mit Häkchen, Countdown.
+//  Aktive Bestellung oben in der Mitte: Boss-Porträt, Essen mit Häkchen, Countdown und – sobald Beute
+//  im Kofferraum ist – ein Wärmebalken (kalt = weniger Geld, bei Mama Taco gar keins).
 export class OrderPanel
 {
     readonly container: Phaser.GameObjects.Container;
@@ -17,6 +18,9 @@ export class OrderPanel
     private name: Phaser.GameObjects.Text;
     private items: Phaser.GameObjects.Text;
     private timer: Phaser.GameObjects.Text;
+    private heatBg: Phaser.GameObjects.Rectangle;
+    private heatBar: Phaser.GameObjects.Rectangle;
+    private heatText: Phaser.GameObjects.Text;
 
     constructor (scene: Phaser.Scene)
     {
@@ -27,8 +31,13 @@ export class OrderPanel
         this.items = scene.add.text(-WIDTH / 2 + 54, 27, '', uiText(15));
         this.timer = scene.add.text(WIDTH / 2 - 10, HEIGHT / 2, '', uiText(22, '#ffffff', true)).setOrigin(1, 0.5);
 
-        this.container = scene.add.container(0, 0, [bg, this.portrait, this.initials, this.name, this.items, this.timer])
-            .setDepth(50).setVisible(false);
+        this.heatBg = scene.add.rectangle(-WIDTH / 2 + 54, 52, 110, 6, 0x000000, 0.6).setOrigin(0, 0.5);
+        this.heatBar = scene.add.rectangle(-WIDTH / 2 + 55, 52, 0, 4, 0xff8a1a).setOrigin(0, 0.5);
+        this.heatText = scene.add.text(-WIDTH / 2 + 170, 52, '', uiText(10)).setOrigin(0, 0.5);
+
+        this.container = scene.add.container(0, 0, [
+            bg, this.portrait, this.initials, this.name, this.items, this.timer, this.heatBg, this.heatBar, this.heatText
+        ]).setDepth(50).setVisible(false);
     }
 
     get height (): number
@@ -36,7 +45,7 @@ export class OrderPanel
         return HEIGHT;
     }
 
-    update (order: Order | null, inventory: Inventory)
+    update (order: Order | null, inventory: Inventory, coldThreshold: number)
     {
         this.container.setVisible(!!order);
 
@@ -53,6 +62,16 @@ export class OrderPanel
 
             return `${food(i.type).icon} ${have}/${i.count}${have >= i.count ? ' ✓' : ''}`;
         }).join('   '));
+
+        //  Wärme der passenden Beute im Kofferraum (Durchschnitt), nur wenn schon etwas da ist
+        const portions = inventory.portions.filter((p) => order.items.some((i) => i.type === p.type));
+        const heat = portions.length ? portions.reduce((sum, p) => sum + p.heat, 0) / portions.length : -1;
+        const showHeat = heat >= 0;
+        const cold = heat < coldThreshold;
+        this.heatBg.setVisible(showHeat);
+        this.heatBar.setVisible(showHeat).setSize(108 * Math.max(0, heat) / 100, 4)
+            .setFillStyle(cold ? 0x5dade2 : heat < coldThreshold + 20 ? 0xffd400 : 0xff8a1a);
+        this.heatText.setVisible(showHeat).setText(cold ? '❄️ kalt' : `🔥 ${Math.round(heat)} %`);
 
         const hurry = order.remainingSec <= HURRY_SEC;
         this.timer.setText(formatTime(order.remainingSec)).setColor(hurry ? '#ff4d4d' : '#ffffff');

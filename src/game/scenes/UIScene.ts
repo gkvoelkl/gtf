@@ -2,7 +2,7 @@ import { Scene } from 'phaser';
 import balance from '../../data/balance.json';
 import { food, type FoodType, pick } from '../data/gameData';
 import { VirtualJoystick } from '../input/VirtualJoystick';
-import { type Order, ORDER_DONE, ORDER_FAILED, ORDER_INCOMPLETE, ORDER_NEW } from '../systems/OrderSystem';
+import { type Delivery, type Order, ORDER_DONE, ORDER_FAILED, ORDER_INCOMPLETE, ORDER_NEW } from '../systems/OrderSystem';
 import { HORN, KETCHUP_EMPTY } from '../systems/GadgetSystem';
 import { POLICE_STUNNED, ROADBLOCKS_CHANGED } from '../systems/PoliceSystem';
 import { ROBBERY_END, ROBBERY_PORTION, ROBBERY_START, type RobberyEndReason, type ShopState } from '../systems/RobberySystem';
@@ -17,7 +17,9 @@ import { TargetArrow } from '../ui/TargetArrow';
 import { TargetPicker } from '../ui/TargetPicker';
 import { Toasts } from '../ui/Toasts';
 import { WantedStars } from '../ui/WantedStars';
-import { GARAGE_REFUSED, type GameScene, LOOT_SEIZED, VEHICLE_CHANGED } from './GameScene';
+import {
+    COP_SHOP, DISGUISED, GARAGE_REFUSED, type GameScene, LOOT_SEIZED, PICKLES, VEHICLE_CHANGED
+} from './GameScene';
 
 const ATTRIBUTION = 'Geobasisdaten: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de · CC BY 4.0 (Daten verändert)';
 
@@ -51,7 +53,8 @@ export class UIScene extends Scene
     private trunk: Phaser.GameObjects.Text;
     private fps: Phaser.GameObjects.Text;
     private credits: Phaser.GameObjects.Text;
-    private orderPanel: OrderPanel;
+    private orderPanels: OrderPanel[] = [];
+    private shownOrders = -1;
     private navi: NaviPanel;
     private picker: TargetPicker;
     private hint: Phaser.GameObjects.Text;
@@ -81,7 +84,9 @@ export class UIScene extends Scene
         this.trunk = this.add.text(MARGIN, 0, '', { ...uiText(12), ...shadow }).setDepth(50);
 
         this.arrow = new TargetArrow(this);
-        this.orderPanel = new OrderPanel(this);
+        //  bis zu zwei Bestellungen gleichzeitig (balance.orders.maxActive)
+        this.orderPanels = Array.from({ length: balance.orders.maxActive }, () => new OrderPanel(this));
+        this.shownOrders = -1;
         this.navi = new NaviPanel(this, () => this.openPicker());
         this.picker = new TargetPicker(this,
             (target) => this.gameScene.navigator.setManual(target),
@@ -126,13 +131,21 @@ export class UIScene extends Scene
 
         const loot = g.inventory.entries().map(([type, n]) => `${food(type).icon}×${n}`).join(' ');
         const space = g.vehicle === 'scooter' ? 'Roller-Box' : 'Kofferraum';
-        this.trunk.setText(`${space} ${g.inventory.total}/${g.inventory.capacity}${loot ? '  ' + loot : ''}`);
+        const heat = g.inventory.total ? `  ${g.inventory.heat() < g.heat.coldThreshold ? '❄️' : '🔥'}${Math.round(g.inventory.heat())} %` : '';
+        this.trunk.setText(`${space} ${g.inventory.total}/${g.inventory.capacity}${loot ? '  ' + loot : ''}${heat}`);
         this.stars.update(g.wanted.stars, g.wanted.fading, g.police.catchProgress, time);
         this.catchWarning.update(g.police.catchProgress, time);
         this.actions.update(g.gadgets.ammo);
         this.vehicleTag.setText(`${g.vehicle === 'scooter' ? '🛵 Roller' : '🚗 Klapperkiste'} · 🍅 ${g.gadgets.ammo}`);
 
-        this.orderPanel.update(g.orders.order, g.inventory);
+        const orders = [...g.orders.orders].sort((a, b) => a.remainingSec - b.remainingSec);
+        this.orderPanels.forEach((panel, i) => panel.update(orders[i] ?? null, g.inventory, g.heat.coldThreshold));
+
+        if (orders.length !== this.shownOrders)
+        {
+            this.shownOrders = orders.length;
+            this.layout();
+        }
         this.navi.update(g.navigator.target, g.navigator.instruction, !!g.navigator.manual);
         this.updateHint();
         this.arrow.update(g.targetInfo(), time);
@@ -196,15 +209,29 @@ export class UIScene extends Scene
         const bus = this.gameScene.bus;
 
         bus.on(ORDER_NEW, (order: Order) => this.phone.show(order));
-        bus.on(ORDER_DONE, (order: Order, reward: number, line: string) => {
-            this.toasts.show(`+${reward} € · Respekt +${balance.rewards.respectPerDelivery}`, '#7dff8a');
-            this.toasts.show(`${order.boss.name}: „${line}“`);
+        bus.on(ORDER_DONE, (d: Delivery) => {
+            this.toasts.show(`+${d.reward} € · Respekt +${balance.rewards.respectPerDelivery}`, '#7dff8a');
+
+            if (d.cold > 0)
+            {
+                this.toasts.show(d.order.boss.picky
+                    ? `❄️ ${d.cold}× kalt – ${d.order.boss.name} zahlt dafür nichts!`
+                    : `❄️ ${d.cold}× kalt – nur halbes Geld dafür.`, '#7dd3ff');
+            }
+
+            this.toasts.show(`${d.order.boss.name}: „${d.line}“`);
         });
         bus.on(ORDER_FAILED, (order: Order, line: string) => {
             const s = this.gameScene.state;
             this.toasts.show(`😡 Zu spät! Strike ${s.strikes}/${s.strikesToLose}`, '#ff4d4d');
             this.toasts.show(`${order.boss.name}: „${line}“`);
         });
+        bus.on(DISGUISED, (name: string, before: number) => {
+            this.toasts.show(`🥸 ${name}: Fahndung −${Math.min(before, balance.wanted.disguiseReduction)} ★`, '#7dd3ff');
+            this.toasts.show('Funk: „Kein Verdächtiger in Sicht. Nur zwei Leute mit sehr schönem Schnurrbart.“');
+        });
+        bus.on(PICKLES, () => this.toasts.show('🥒 Gurke an der Scheibe! Lenkung wackelt …', '#9be36b'));
+        bus.on(COP_SHOP, () => this.toasts.show('🍩 Donau-Donuts! Das ist das Stammlokal der Polizei – ★★★!', '#ff4d4d'));
         bus.on(ORDER_INCOMPLETE, () => this.toasts.show('Da fehlt noch was! Erst die Beute holen.', '#ffd400'));
         bus.on(ROBBERY_START, (shop: ShopState) => {
             this.toasts.show(`Überfall auf ${shop.def.name}! Stehen bleiben …`, '#ffd400');
@@ -275,9 +302,18 @@ export class UIScene extends Scene
         const leftBlock = 130 * s;
         const narrow = width / 2 - panelHalf < leftBlock;
         const panelY = narrow ? this.trunk.y + this.trunk.displayHeight + 6 : MARGIN;
-        this.orderPanel.container.setPosition(width / 2, panelY).setScale(s);
+        let naviY = panelY;
 
-        const naviY = panelY + this.orderPanel.height * s + 6;
+        this.orderPanels.forEach((panel, i) => {
+            panel.container.setPosition(width / 2, naviY).setScale(s);
+
+            if (i < Math.max(1, this.shownOrders))
+            {
+                naviY += panel.height * s + 4;
+            }
+        });
+
+        naviY += 2;
         this.navi.container.setPosition(width / 2, naviY).setScale(s);
         const below = naviY + this.navi.height * s;
         this.hint.setPosition(width / 2, below + 6).setWordWrapWidth(Math.min(360, (width - 24) / s));

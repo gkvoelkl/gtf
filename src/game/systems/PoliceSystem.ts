@@ -151,6 +151,12 @@ export class PoliceSystem
         return count;
     }
 
+    //  Tarnung: die Polizei verliert die Spur (bis sie einen wieder sieht)
+    loseTrack ()
+    {
+        this.lastKnown = null;
+    }
+
     //  Nach dem Erwischen: alle ziehen ab
     standDown ()
     {

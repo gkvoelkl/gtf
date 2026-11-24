@@ -1,5 +1,5 @@
 import type { Events } from 'phaser';
-import type { FoodType, ShopDef } from '../data/gameData';
+import { type FoodType, pick, type ShopDef } from '../data/gameData';
 import type { MapMarker } from '../map/tiled';
 import type { Inventory } from './Inventory';
 
@@ -11,6 +11,7 @@ export interface RobberyTuning
     shopCooldownSec: number;
     zoneRadiusPx: number;
     stopSpeed: number;
+    movingShopSec: number;      // fahrender Laden (Taco-Truck) wechselt so oft den Haltepunkt
 }
 
 export interface ShopState
@@ -23,12 +24,15 @@ export interface ShopState
     timer: number;          // Fortschritt zur nächsten Portion (s)
     portions: number;       // Portionen im laufenden Überfall
     armed: boolean;         // erst nach Verlassen der Zone wieder auslösbar (z. B. Start in der Zone)
+    stops: { x: number; y: number }[];  // Haltepunkte eines fahrenden Ladens (sonst leer)
+    moveTimer: number;
 }
 
 //  Ereignisse auf dem Spiel-Bus
 export const ROBBERY_START = 'robbery-start';
 export const ROBBERY_PORTION = 'robbery-portion';   // (shop, food, wantedDelta) – Hook für WantedSystem
 export const ROBBERY_END = 'robbery-end';           // (shop, portions, reason)
+export const SHOP_MOVED = 'shop-moved';             // (shop) – Taco-Truck an neuem Haltepunkt
 
 export type RobberyEndReason = 'left' | 'max' | 'full';
 
@@ -51,10 +55,15 @@ export class RobberySystem
         this.shops = shopDefs
             .filter((def) => def.enabled)
             .flatMap((def) => {
-                const marker = markers.find((m) => m.type === 'shop' && m.key === def.id);
+                //  fahrender Laden: Haltepunkte aus Markern eines eigenen Typs (z. B. taco_spawn)
+                const stops = def.stops ? markers.filter((m) => m.type === def.stops).map((m) => ({ x: m.x, y: m.y })) : [];
+                const marker = stops.length ? pick(stops) : markers.find((m) => m.type === 'shop' && m.key === def.id);
 
                 return marker
-                    ? [{ def, x: marker.x, y: marker.y, cooldown: 0, robbing: false, timer: 0, portions: 0, armed: false }]
+                    ? [{
+                        def, x: marker.x, y: marker.y, cooldown: 0, robbing: false, timer: 0, portions: 0, armed: false,
+                        stops, moveTimer: 0
+                    }]
                     : [];
             });
     }
@@ -71,6 +80,7 @@ export class RobberySystem
         for (const shop of this.shops)
         {
             shop.cooldown = Math.max(0, shop.cooldown - dt);
+            this.moveTruck(shop, x, y, dt);
 
             const inZone = Math.hypot(x - shop.x, y - shop.y) <= t.zoneRadiusPx;
 
@@ -110,6 +120,29 @@ export class RobberySystem
                 this.bus.emit(ROBBERY_START, shop);
             }
         }
+    }
+
+    //  Taco-Truck: fährt regelmäßig zu einem anderen Haltepunkt (nicht während eines Überfalls,
+    //  und nicht direkt vor der Nase des Spielers weg)
+    private moveTruck (shop: ShopState, x: number, y: number, dt: number)
+    {
+        if (shop.stops.length < 2 || shop.robbing)
+        {
+            return;
+        }
+
+        shop.moveTimer += dt;
+
+        if (shop.moveTimer < this.tuning.movingShopSec || Math.hypot(x - shop.x, y - shop.y) < this.tuning.zoneRadiusPx * 3)
+        {
+            return;
+        }
+
+        shop.moveTimer = 0;
+        const next = pick(shop.stops.filter((s) => s.x !== shop.x || s.y !== shop.y));
+        shop.x = next.x;
+        shop.y = next.y;
+        this.bus.emit(SHOP_MOVED, shop);
     }
 
     private takePortion (shop: ShopState)

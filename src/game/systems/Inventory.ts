@@ -1,9 +1,15 @@
 import type { FoodType } from '../data/gameData';
 
-//  Kofferraum: erbeutete Portionen je Essen, begrenzt durch den Stauraum des Fahrzeugs.
+export interface Portion
+{
+    type: FoodType;
+    heat: number;       // 100 = frisch erbeutet, 0 = eiskalt (FoodHeatSystem)
+}
+
+//  Kofferraum: erbeutete Portionen mit Wärme, begrenzt durch den Stauraum des Fahrzeugs.
 export class Inventory
 {
-    private counts = new Map<FoodType, number>();
+    readonly portions: Portion[] = [];
 
     constructor (public capacity: number)
     {
@@ -11,10 +17,7 @@ export class Inventory
 
     get total (): number
     {
-        let sum = 0;
-        this.counts.forEach((n) => { sum += n; });
-
-        return sum;
+        return this.portions.length;
     }
 
     get isFull (): boolean
@@ -24,42 +27,56 @@ export class Inventory
 
     count (type: FoodType): number
     {
-        return this.counts.get(type) ?? 0;
+        return this.portions.filter((p) => p.type === type).length;
     }
 
-    add (type: FoodType, n = 1): boolean
+    add (type: FoodType, heat = 100): boolean
     {
-        if (this.total + n > this.capacity)
+        if (this.isFull)
         {
             return false;
         }
 
-        this.counts.set(type, this.count(type) + n);
+        this.portions.push({ type, heat });
 
         return true;
     }
 
-    remove (type: FoodType, n: number)
+    //  Nimmt die wärmsten n Portionen eines Essens heraus (Lieferung) und gibt sie zurück
+    take (type: FoodType, n: number): Portion[]
     {
-        const left = this.count(type) - n;
+        const taken = this.portions
+            .filter((p) => p.type === type)
+            .sort((a, b) => b.heat - a.heat)
+            .slice(0, n);
 
-        if (left > 0)
+        for (const p of taken)
         {
-            this.counts.set(type, left);
+            this.portions.splice(this.portions.indexOf(p), 1);
         }
-        else
-        {
-            this.counts.delete(type);
-        }
+
+        return taken;
     }
 
     clear ()
     {
-        this.counts.clear();
+        this.portions.length = 0;
     }
 
+    //  Zusammengefasst je Essen (für Anzeigen)
     entries (): [FoodType, number][]
     {
-        return [...this.counts.entries()];
+        const counts = new Map<FoodType, number>();
+        this.portions.forEach((p) => counts.set(p.type, (counts.get(p.type) ?? 0) + 1));
+
+        return [...counts.entries()];
+    }
+
+    //  Durchschnittswärme eines Essens (bzw. aller Portionen), 0 wenn leer
+    heat (type?: FoodType): number
+    {
+        const list = type ? this.portions.filter((p) => p.type === type) : this.portions;
+
+        return list.length ? list.reduce((s, p) => s + p.heat, 0) / list.length : 0;
     }
 }

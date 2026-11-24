@@ -7,6 +7,7 @@ export class PoiView
 {
     private zone: Phaser.GameObjects.Arc;
     private icon: Phaser.GameObjects.Text;
+    private label: Phaser.GameObjects.Text;
     private barBg: Phaser.GameObjects.Rectangle;
     private bar: Phaser.GameObjects.Rectangle;
     private sign: Phaser.GameObjects.Text;
@@ -17,7 +18,7 @@ export class PoiView
         this.zone = scene.add.circle(x, y, radius, color, 0.12).setStrokeStyle(1, color, 0.6).setDepth(5);
         this.icon = scene.add.text(x, y - 2, icon, { fontSize: '12px', resolution: TEXT_RESOLUTION })
             .setOrigin(0.5).setDepth(6);
-        scene.add.text(x, y - 12, name, {
+        this.label = scene.add.text(x, y - 12, name, {
             fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '5px', fontStyle: 'bold', color: '#ffffff',
             stroke: '#000000', strokeThickness: 1.5, resolution: TEXT_RESOLUTION
         }).setOrigin(0.5, 1).setDepth(20);
@@ -29,6 +30,18 @@ export class PoiView
             fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '4px', fontStyle: 'bold', color: '#1a1a1a',
             backgroundColor: '#fff3b0', padding: { x: 1.5, y: 1 }, resolution: TEXT_RESOLUTION
         }).setOrigin(0.5, 0).setDepth(20).setVisible(false);
+    }
+
+    //  Ort wechseln (fahrender Taco-Truck)
+    moveTo (x: number, y: number)
+    {
+        const dx = x - this.zone.x;
+        const dy = y - this.zone.y;
+
+        for (const obj of [this.zone, this.icon, this.label, this.barBg, this.bar, this.sign])
+        {
+            obj.setPosition(obj.x + dx, obj.y + dy);
+        }
     }
 
     //  Überfall-Fortschritt 0…1 (null = kein Überfall)

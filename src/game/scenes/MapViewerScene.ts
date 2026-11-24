@@ -21,6 +21,7 @@ const MARKER_COLORS: Record<string, number> = {
     boss: 0x8c28dc,
     carwash: 0x00bedc,
     garage: 0x5a5a5a,
+    disguise: 0x00bedc,
     police_station: 0x143cdc,
     spawn_police: 0x143cdc,
     spawn_player: 0x00c83c

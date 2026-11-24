@@ -3,7 +3,7 @@
 Abgeleitet aus `GAME_DESIGN.md`. Abschnittsverweise (§) beziehen sich auf das Design-Dokument.
 Reihenfolge: Meilenstein für Meilenstein – der nächste startet erst nach Freigabe des vorherigen.
 
-**Stand (24.11.2026):** Meilenstein 0–2 freigegeben · Meilenstein 3 umgesetzt, Review offen · Meilenstein 4 startet nach Freigabe von Meilenstein 3.
+**Stand (24.11.2026):** Meilenstein 0–3 freigegeben · Meilenstein 4 in Arbeit (Etappe A Spielmechanik fertig).
 
 ---
 
@@ -130,25 +130,32 @@ Reihenfolge: Meilenstein für Meilenstein – der nächste startet erst nach Fre
 - [x] Roller (195 statt 170 px/s, wendiger, 3 Plätze, darf Gassen + Steinerne Brücke + Stege)
 - [x] Garage für Fahrzeugwechsel: Alter Kornmarkt und Arnulfsplatz (Marker-Typ `garage`), anhalten = wechseln
 - [x] Per Simulation geprüft: Polizei kommt und erwischt, Drift/Schub, Roller; im Browser: Überfall → ★★ → erwischt
-- [ ] Auf dem Handy durchspielen: Machen Verfolgungsjagden Spaß, kann man die Polizei abhängen?
+- [x] Auf dem Handy durchspielen (Meilenstein 3 freigegeben); Erwischt groß angezeigt (Warnung + Einblendung)
 - **Fertig, wenn:** Verfolgungsjagden Spaß machen und man die Polizei abhängen kann.
 
 ---
 
 ## Meilenstein 4 – Würze (§7.3, §7.5, §6, §4, §9)
-- [ ] `FoodHeatSystem`: Wärmebalken 100 % → 0 %, unter 40 % = kalt → halbes Geld
-- [ ] Pünktlich + kalt → halbes Geld in der Abrechnung
-- [ ] Mama Taco: pingelig (Essen muss warm sein)
-- [ ] Tarnung: Waschanlage / Perücken-Laden → Fahndung −2 Sterne (Schnurrbart-Gag)
-- [ ] Alle Lokale aus §6:
-  - [ ] Burger Kaiser (Gurkenwurf → Lenk-Wackler)
-  - [ ] Die Rußige Wurstkuchl (an der Steinernen Brücke)
-  - [ ] Taco Taxis (fahrender Truck, Ort wechselt)
-  - [ ] Salatwerk Wöhrd (einziger Laden für den Veganer-Boss)
-  - [ ] Donau-Donuts (Überfall = sofort ★★★)
-  - [ ] Eis-Eis-Brücke (Eis schmilzt doppelt so schnell)
-- [ ] Veganer-Boss (Wöhrd-Inseln, selten, Salat/Bowls)
-- [ ] Max. 2 aktive Bestellungen
+**Etappe A – Spielmechanik (fertig)**
+- [x] `FoodHeatSystem`: jede Portion kühlt von 100 % ab (`heat.coolPerSec`), unter 40 % = kalt;
+  Wärmebalken im Bestell-Panel, Wärme im Kofferraum
+- [x] Pünktlich + kalt → halbes Geld je kalter Portion
+- [x] Mama Taco: pingelig – kalte Portionen zahlen nichts, Trinkgeld nur, wenn alles warm ist
+- [x] Tarnung: Waschanlage (Osten) und Perücken-Paradies (Westen, Marker-Typ `disguise`) → Fahndung −2 Sterne,
+  Polizei verliert die Spur, 🥸-Schnurrbart über dem Auto; 60 s Abklingzeit je Ort
+- [x] Alle Lokale aus §6 aktiv (`shops.json`, Besonderheit über `special`):
+  - [x] Burger Kaiser (Gurkenwurf → 2,5 s Lenk-Wackler)
+  - [x] Die Rußige Wurstkuchl (an der Steinernen Brücke)
+  - [x] Taco Taxis (fahrender Truck: wechselt alle 50 s zwischen 4 Haltepunkten)
+  - [x] Salatwerk Wöhrd (einziger Laden für den Veganer-Boss)
+  - [x] Donau-Donuts (Überfall = sofort ★★★)
+  - [x] Eis-Eis-Brücke (Eis schmilzt doppelt so schnell)
+- [x] Veganer-Boss (Unterer Wöhrd, selten, Salat/Bowls)
+- [x] Zwei neue Bosse (Entscheidung von dir): Würstl-Willi (Ostenviertel: Würstl, Döner, Pommes) und
+  Die Eiskönigin (Kumpfmühl: Eis, Donuts) – damit hat jedes Lokal einen Abnehmer
+- [x] Max. 2 aktive Bestellungen (ab der 5. Lieferung; zwei Bestell-Panels übereinander)
+
+**Etappe B – Menü und Komfort**
 - [ ] Sprechblasen-Gags für Rico & Rosa, Bosse, Polizei-Funk (Sprüche aus §4 und §11)
 - [ ] `MenuScene`
 - [ ] Option Hilfen: Navi und Hinweiszeile ein/aus (für Fortgeschrittene)
@@ -156,8 +163,12 @@ Reihenfolge: Meilenstein für Meilenstein – der nächste startet erst nach Fre
 - [ ] Option Steuerung: „Bildschirm“ (Standard, bevorzugt) oder „Klassisch“ (↑ Gas, ↓ Bremse/Rückwärts,
   ←/→ lenken relativ zum Auto) – für Tastatur und Joystick; Wahl in `localStorage` (mit try/catch)
 - [ ] Highscore in `localStorage` (mit try/catch)
+
+**Etappe C – Polizei ★★★★/★★★★★**
 - [ ] ★★★★ Hubschrauber mit Suchkegel (Pilot isst Donut)
 - [ ] ★★★★★ Polizei sperrt Altstadt-Ausgänge
+
+**Etappe D – Extras**
 - [ ] Optionale Minimap
 
 ---

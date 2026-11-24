@@ -18,6 +18,8 @@ export interface ShopDef
     items: FoodType[];
     enabled: boolean;
     note: string;
+    special?: 'pickles' | 'moving' | 'copShop';   // Gurkenwurf · fahrender Truck · Polizei-Stammlokal
+    stops?: string;     // Marker-Typ der Haltepunkte (fahrender Laden)
 }
 
 export interface BossDef
@@ -31,9 +33,12 @@ export interface BossDef
     maxItems: number;
     timeFactor: number;
     tipBonus: number;
+    picky: boolean;     // pingelig: kaltes Essen zahlt nichts (Mama Taco)
+    weight: number;     // Häufigkeit (Veganer-Boss: selten)
     orderLines: string[];
     thanksLines: string[];
     angryLines: string[];
+    coldLines: string[];
 }
 
 export const FOODS = foodsJson as Record<FoodType, FoodInfo>;
@@ -48,4 +53,23 @@ export function food (type: FoodType): FoodInfo
 export function pick<T> (list: readonly T[]): T
 {
     return list[Math.floor(Math.random() * list.length)];
+}
+
+//  Zufallsauswahl nach Gewicht
+export function pickWeighted<T> (list: readonly T[], weight: (item: T) => number): T
+{
+    const total = list.reduce((s, item) => s + weight(item), 0);
+    let r = Math.random() * total;
+
+    for (const item of list)
+    {
+        r -= weight(item);
+
+        if (r <= 0)
+        {
+            return item;
+        }
+    }
+
+    return list[list.length - 1];
 }

@@ -41,6 +41,20 @@ export class WantedSystem
         this.emitIfChanged();
     }
 
+    //  mindestens so viele Sterne (Donau-Donuts: sofort ★★★)
+    raiseTo (stars: number)
+    {
+        this.add(Math.max(0, Math.min(this.tuning.maxStars, stars) - this.level));
+    }
+
+    //  Tarnung: Sterne abziehen
+    reduce (stars: number)
+    {
+        this.level = Math.max(0, this.level - stars);
+        this.unseen = 0;
+        this.emitIfChanged();
+    }
+
     clear ()
     {
         this.level = 0;

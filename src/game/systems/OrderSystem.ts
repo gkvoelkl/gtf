@@ -1,8 +1,8 @@
 import type { Events } from 'phaser';
-import { type BossDef, food, type FoodType, pick } from '../data/gameData';
+import { type BossDef, food, type FoodType, pick, pickWeighted } from '../data/gameData';
 import type { NavTarget } from '../nav/Navigator';
 import type { MapMarker } from '../map/tiled';
-import type { Inventory } from './Inventory';
+import type { Inventory, Portion } from './Inventory';
 import type { ShopState } from './RobberySystem';
 import type { RunState } from './RunState';
 
@@ -19,11 +19,15 @@ export interface OrderTuning
     beginnerDeliveries: number;     // so viele Lieferungen lang gibt es mehr Zeit …
     beginnerTimeFactor: number;     // … mit diesem Faktor
     beginnerMinTimeSec: number;     // … und mindestens so viel Zeit
+    maxActive: number;              // gleichzeitige Bestellungen …
+    secondOrderFromDeliveries: number;  // … ab so vielen Lieferungen (vorher eine)
 }
 
 export interface RewardTuning
 {
     perPortion: number;
+    coldMultiplier: number;
+    pickyColdMultiplier: number;
     respectPerDelivery: number;
 }
 
@@ -48,11 +52,20 @@ export interface Order
     timeLimitSec: number;
     remainingSec: number;
     line: string;               // Spruch des Bosses im Handy-Popup
+    armed: boolean;             // erst nach Verlassen des Verstecks lieferbar (keine Sofort-Lieferung)
+}
+
+export interface Delivery
+{
+    order: Order;
+    reward: number;
+    cold: number;               // davon kalt angekommene Portionen
+    line: string;
 }
 
 //  Ereignisse auf dem Spiel-Bus
 export const ORDER_NEW = 'order-new';               // (order)
-export const ORDER_DONE = 'order-done';             // (order, reward, line)
+export const ORDER_DONE = 'order-done';             // (delivery: Delivery)
 export const ORDER_FAILED = 'order-failed';         // (order, line)
 export const ORDER_INCOMPLETE = 'order-incomplete'; // (order) – am Versteck, aber Beute fehlt
 export const GAME_OVER = 'game-over';
@@ -64,6 +77,11 @@ export function shopTarget (shop: ShopState): NavTarget
     return { id: shop.def.id, name: shop.def.name, icon: food(shop.def.items[0]).icon, x: shop.x, y: shop.y, kind: 'shop' };
 }
 
+function hideoutTarget (order: Order): NavTarget
+{
+    return { id: order.boss.id, name: order.boss.name, icon: BOSS_ICON, x: order.bossX, y: order.bossY, kind: 'boss' };
+}
+
 interface Hideout
 {
     boss: BossDef;
@@ -72,15 +90,14 @@ interface Hideout
 }
 
 //  Bestellungen: Boss + Essen + Zeitlimit (nach Boss und geschätzter Strecke). Liefern = mit allen Portionen
-//  im Kofferraum am Versteck anhalten. Pünktlich -> Geld + Respekt, zu spät -> Strike.
-//  Meilenstein 2: eine aktive Bestellung (orders.maxActive = 1).
+//  im Kofferraum am Versteck anhalten. Pünktlich -> Geld + Respekt (kalte Portionen zahlen weniger,
+//  bei pingeligen Bossen nichts), zu spät -> Strike. Anfangs 1, später bis zu `maxActive` Bestellungen.
 export class OrderSystem
 {
-    order: Order | null = null;
+    readonly orders: Order[] = [];
 
     private nextIn: number;
     private hideouts: Hideout[];
-    private deliveryArmed = true;
 
     constructor (
         markers: MapMarker[],
@@ -92,7 +109,8 @@ export class OrderSystem
         private metersPerPx: number,
         private inventory: Inventory,
         private state: RunState,
-        private bus: Events.EventEmitter
+        private bus: Events.EventEmitter,
+        private isCold: (portion: Portion) => boolean
     )
     {
         this.nextIn = tuning.firstOrderDelaySec;
@@ -103,17 +121,35 @@ export class OrderSystem
         });
     }
 
-    //  Portionen, die der aktiven Bestellung von diesem Essen noch fehlen
+    //  Dringendste Bestellung (für Hinweise)
+    get order (): Order | null
+    {
+        return this.orders.reduce<Order | null>((a, b) => (!a || b.remainingSec < a.remainingSec ? b : a), null);
+    }
+
+    //  Portionen, die allen aktiven Bestellungen zusammen von diesem Essen noch fehlen
     missing (type: FoodType): number
     {
-        const item = this.order?.items.find((i) => i.type === type);
+        const needed = this.orders.reduce((s, o) => s + (o.items.find((i) => i.type === type)?.count ?? 0), 0);
 
-        return item ? Math.max(0, item.count - this.inventory.count(type)) : 0;
+        return Math.max(0, needed - this.inventory.count(type));
+    }
+
+    isComplete (order: Order): boolean
+    {
+        return order.items.every((i) => this.inventory.count(i.type) >= i.count);
     }
 
     get hasAll (): boolean
     {
-        return !!this.order && this.order.items.every((i) => this.inventory.count(i.type) >= i.count);
+        const order = this.order;
+
+        return !!order && this.isComplete(order);
+    }
+
+    private get maxActive (): number
+    {
+        return this.state.deliveries >= this.tuning.secondOrderFromDeliveries ? this.tuning.maxActive : 1;
     }
 
     update (x: number, y: number, speed: number, dt: number)
@@ -123,68 +159,69 @@ export class OrderSystem
             return;
         }
 
-        if (!this.order)
+        if (this.orders.length < this.maxActive)
         {
             this.nextIn -= dt;
 
             if (this.nextIn <= 0)
             {
-                this.order = this.createOrder(x, y);
                 this.nextIn = this.tuning.nextOrderDelaySec;
+                const order = this.createOrder(x, y);
 
-                if (this.order)
+                if (order)
                 {
-                    //  Wer noch am Versteck steht, muss erst wegfahren (keine Sofort-Lieferung aus Restbeute)
-                    this.deliveryArmed = false;
-                    this.bus.emit(ORDER_NEW, this.order);
+                    this.orders.push(order);
+                    this.bus.emit(ORDER_NEW, order);
                 }
             }
-
-            return;
         }
 
-        const order = this.order;
-        order.remainingSec -= dt;
-
-        if (order.remainingSec <= 0)
+        for (const order of [...this.orders])
         {
-            this.fail(order);
+            order.remainingSec -= dt;
 
-            return;
-        }
+            if (order.remainingSec <= 0)
+            {
+                this.fail(order);
 
-        const atHideout = Math.hypot(x - order.bossX, y - order.bossY) <= this.zone.zoneRadiusPx;
+                if (this.state.isOver)
+                {
+                    return;
+                }
 
-        if (!atHideout)
-        {
-            this.deliveryArmed = true;
+                continue;
+            }
 
-            return;
-        }
+            const atHideout = Math.hypot(x - order.bossX, y - order.bossY) <= this.zone.zoneRadiusPx;
 
-        if (Math.abs(speed) > this.zone.stopSpeed || !this.deliveryArmed)
-        {
-            return;
-        }
+            if (!atHideout)
+            {
+                order.armed = true;
+                continue;
+            }
 
-        if (this.hasAll)
-        {
-            this.deliver(order);
-        }
-        else
-        {
-            this.deliveryArmed = false;
-            this.bus.emit(ORDER_INCOMPLETE, order);
+            if (Math.abs(speed) > this.zone.stopSpeed || !order.armed)
+            {
+                continue;
+            }
+
+            order.armed = false;
+
+            if (this.isComplete(order))
+            {
+                this.deliver(order);
+            }
+            else
+            {
+                this.bus.emit(ORDER_INCOMPLETE, order);
+            }
         }
     }
 
-    //  Zeitstrafe (z. B. von der Polizei erwischt)
+    //  Zeitstrafe (z. B. von der Polizei erwischt) für alle Bestellungen
     penalty (sec: number)
     {
-        if (this.order)
-        {
-            this.order.remainingSec = Math.max(1, this.order.remainingSec - sec);
-        }
+        this.orders.forEach((o) => { o.remainingSec = Math.max(1, o.remainingSec - sec); });
     }
 
     //  Alle Verstecke als Navi-Ziele (für die Zielauswahl)
@@ -193,38 +230,35 @@ export class OrderSystem
         return this.hideouts.map((h) => ({ id: h.boss.id, name: h.boss.name, icon: BOSS_ICON, x: h.x, y: h.y, kind: 'boss' }));
     }
 
-    //  Automatisches Ziel für Navi und Richtungspfeil: fehlt noch Beute -> nächstes offenes Lokal mit
-    //  passendem Essen, sonst das Versteck des Bosses.
+    //  Automatisches Ziel für Navi und Richtungspfeil: eine Bestellung ist komplett -> deren Versteck
+    //  (die dringendste zuerst); sonst das nächste offene Lokal mit fehlendem Essen.
     target (x: number, y: number): NavTarget | null
     {
-        const order = this.order;
-
-        if (!order)
+        if (!this.orders.length)
         {
             return null;
         }
 
-        const hideout = (): NavTarget => ({
-            id: order.boss.id, name: order.boss.name, icon: BOSS_ICON, x: order.bossX, y: order.bossY, kind: 'boss'
-        });
+        const complete = this.orders.filter((o) => this.isComplete(o)).sort((a, b) => a.remainingSec - b.remainingSec);
 
-        if (this.hasAll)
+        if (complete.length)
         {
-            return hideout();
+            return hideoutTarget(complete[0]);
         }
 
+        const dist = (s: ShopState) => Math.hypot(s.x - x, s.y - y);
         const candidates = this.shops.filter((s) => s.def.items.some((t) => this.missing(t) > 0));
         const open = candidates.filter((s) => s.cooldown === 0);
-        const pool = open.length ? open : candidates;
-        const shop = pool.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+        const shop = (open.length ? open : candidates).sort((a, b) => dist(a) - dist(b))[0];
 
-        return shop ? shopTarget(shop) : hideout();
+        return shop ? shopTarget(shop) : hideoutTarget(this.order!);
     }
 
     private createOrder (x: number, y: number): Order | null
     {
         const available = new Set(this.shops.flatMap((s) => s.def.items));
-        const hideouts = this.hideouts.filter((h) => h.boss.wants.some((t) => available.has(t)));
+        const busy = new Set(this.orders.map((o) => o.boss.id));
+        const hideouts = this.hideouts.filter((h) => !busy.has(h.boss.id) && h.boss.wants.some((t) => available.has(t)));
 
         if (!hideouts.length)
         {
@@ -239,7 +273,7 @@ export class OrderSystem
         const near = hideouts.filter((h) => routeOf(h) <= maxMeters);
         const pool = near.length ? near : [hideouts.reduce((a, b) => (routeOf(a) <= routeOf(b) ? a : b))];
 
-        const { boss, x: bossX, y: bossY } = pick(pool);
+        const { boss, x: bossX, y: bossY } = pickWeighted(pool, (h) => h.boss.weight);
         const types = boss.wants.filter((w) => available.has(w));
         const total = boss.minItems + Math.floor(Math.random() * (boss.maxItems - boss.minItems + 1));
         const counts = new Map<FoodType, number>();
@@ -253,7 +287,10 @@ export class OrderSystem
         const items = [...counts.entries()].map(([type, count]) => ({ type, count }));
         const timeLimitSec = this.timeLimit(boss, items, x, y, bossX, bossY);
 
-        return { boss, bossX, bossY, items, timeLimitSec, remainingSec: timeLimitSec, line: pick(boss.orderLines) };
+        return {
+            boss, bossX, bossY, items, timeLimitSec, remainingSec: timeLimitSec, line: pick(boss.orderLines),
+            armed: false    // wer noch am Versteck steht, muss erst wegfahren
+        };
     }
 
     //  Zeitlimit = baseTimeSec × (fixedShare + (1 − fixedShare) × Strecke / refRouteMeters) × timeFactor des Bosses.
@@ -291,28 +328,41 @@ export class OrderSystem
         return px + Math.hypot(bossX - cx, bossY - cy);
     }
 
+    //  Abrechnung: warme Portionen voll, kalte mit coldMultiplier (pingelige Bosse: pickyColdMultiplier);
+    //  Trinkgeld nur, wenn alles warm ankommt oder der Boss nicht pingelig ist.
     private deliver (order: Order)
     {
-        let portions = 0;
+        const r = this.rewards;
+        let reward = 0;
+        let cold = 0;
 
         for (const item of order.items)
         {
-            this.inventory.remove(item.type, item.count);
-            portions += item.count;
+            for (const portion of this.inventory.take(item.type, item.count))
+            {
+                const isCold = this.isCold(portion);
+                cold += isCold ? 1 : 0;
+                reward += r.perPortion * (isCold ? (order.boss.picky ? r.pickyColdMultiplier : r.coldMultiplier) : 1);
+            }
         }
 
-        const reward = Math.round(portions * this.rewards.perPortion * (1 + order.boss.tipBonus));
+        const tip = cold > 0 && order.boss.picky ? 0 : order.boss.tipBonus;
+        reward = Math.round(reward * (1 + tip));
+
         this.state.money += reward;
         this.state.respect += this.rewards.respectPerDelivery;
         this.state.deliveries++;
-        this.order = null;
-        this.bus.emit(ORDER_DONE, order, reward, pick(order.boss.thanksLines));
+        this.orders.splice(this.orders.indexOf(order), 1);
+        this.nextIn = Math.min(this.nextIn, this.tuning.nextOrderDelaySec);
+        this.bus.emit(ORDER_DONE, {
+            order, reward, cold, line: pick(cold > 0 ? order.boss.coldLines : order.boss.thanksLines)
+        } satisfies Delivery);
     }
 
     private fail (order: Order)
     {
         this.state.strikes++;
-        this.order = null;
+        this.orders.splice(this.orders.indexOf(order), 1);
         this.bus.emit(ORDER_FAILED, order, pick(order.boss.angryLines));
 
         if (this.state.isOver)

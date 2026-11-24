@@ -40,16 +40,18 @@
   },
   "robbery": {
     "secondsPerPortion": 1.5, "maxPortions": 4, "wantedPerPortion": 0.5, "shopCooldownSec": 45,
-    "zoneRadiusPx": 30, "stopSpeed": 18
+    "zoneRadiusPx": 30, "stopSpeed": 18,
+    "pickleWobbleSec": 2.5, "pickleWobbleAmount": 0.9, "copShopStars": 3, "movingShopSec": 50
   },
+  "disguise": { "zoneRadiusPx": 30, "stopSpeed": 18, "cooldownSec": 60 },
   "delivery": { "zoneRadiusPx": 30, "stopSpeed": 18 },
   "wanted": { "decayDelaySec": 6, "decayPerSec": 0.15, "disguiseReduction": 2, "maxStars": 3 },
   "heat": { "coolPerSec": 1.2, "coldThreshold": 40, "iceMultiplier": 2 },
   "orders": {
     "baseTimeSec": 90, "refRouteMeters": 1500, "fixedShare": 0.5, "minTimeSec": 45,
-    "firstOrderDelaySec": 3, "nextOrderDelaySec": 5, "maxActive": 1, "strikesToLose": 3,
+    "firstOrderDelaySec": 3, "nextOrderDelaySec": 5, "maxActive": 2, "secondOrderFromDeliveries": 4, "strikesToLose": 3,
     "startMaxRouteMeters": 900, "routeGrowthPerDelivery": 700,
     "beginnerDeliveries": 4, "beginnerTimeFactor": 3.5, "beginnerMinTimeSec": 150
   },
-  "rewards": { "perPortion": 25, "coldMultiplier": 0.5, "respectPerDelivery": 1 }
+  "rewards": { "perPortion": 25, "coldMultiplier": 0.5, "pickyColdMultiplier": 0, "respectPerDelivery": 1 }
 }

@@ -2,25 +2,66 @@
   {
     "id": "don_fettucini", "name": "Don Fettucini", "initials": "DF", "color": "#c0392b",
     "wants": ["pizza"], "minItems": 2, "maxItems": 4,
-    "timeFactor": 0.75, "tipBonus": 0,
+    "timeFactor": 0.75, "tipBonus": 0, "picky": false, "weight": 1,
     "orderLines": [
       "Neunzig Sekunden. Keine Sekunde mehr. Und keine Ananas!",
       "Ich warte nicht gern. Ich warte NIE.",
       "Pizza. Sofort. Ich zähle mit."
     ],
     "thanksLines": ["Gerade noch. Glück gehabt.", "Hm. Akzeptabel."],
-    "angryLines": ["Zu spät! Die Familie ist enttäuscht.", "Ich habe Hunger und keine Geduld!"]
+    "angryLines": ["Zu spät! Die Familie ist enttäuscht.", "Ich habe Hunger und keine Geduld!"],
+    "coldLines": ["Kalt?! In Italien wäre das ein Verbrechen.", "Lauwarme Pizza. Die Familie vergisst nichts."]
   },
   {
     "id": "mama_taco", "name": "Mama Taco", "initials": "MT", "color": "#e67e22",
     "wants": ["taco", "burger"], "minItems": 2, "maxItems": 3,
-    "timeFactor": 1.1, "tipBonus": 0.5,
+    "timeFactor": 1.1, "tipBonus": 0.5, "picky": true, "weight": 1,
     "orderLines": [
       "Lauwarm? Lauwarm ist für Feiglinge.",
       "Mama hat Hunger, Schätzchen. Beeil dich.",
       "Und vergiss die Servietten nicht!"
     ],
     "thanksLines": ["Braves Kind. Hier, Trinkgeld.", "Mmh! Mama ist zufrieden."],
-    "angryLines": ["So behandelt man doch keine Mama!", "Zu spät, Schätzchen. Mama ist sauer."]
+    "angryLines": ["So behandelt man doch keine Mama!", "Zu spät, Schätzchen. Mama ist sauer."],
+    "coldLines": ["Kalt! Das zahlt Mama nicht. Kein Cent, kein Trinkgeld.", "Lauwarm ist für Feiglinge, hab ich gesagt!"]
+  },
+  {
+    "id": "veganer_boss", "name": "Der Veganer-Boss", "initials": "VB", "color": "#27ae60",
+    "wants": ["salad", "bowl"], "minItems": 2, "maxItems": 3,
+    "timeFactor": 1.0, "tipBonus": 0.3, "picky": false, "weight": 0.35,
+    "orderLines": [
+      "Wenn da Speck drin ist, sind wir geschiedene Leute.",
+      "Nur aus dem Salatwerk. Alles andere ist Verrat.",
+      "Bio. Regional. Und gestohlen, natürlich."
+    ],
+    "thanksLines": ["Knackig. Ich bin beeindruckt.", "Gute Energie. Hier, für euch."],
+    "angryLines": ["Mein Quinoa ist längst kalt geworden. Ach nein, der ist ja immer kalt.", "Zu spät. Das ist nicht nachhaltig."],
+    "coldLines": ["Welker Salat. Das ist emotional schwierig für mich.", "Die Bowl hat ihre Seele verloren."]
+  },
+  {
+    "id": "wuerstl_willi", "name": "Würstl-Willi", "initials": "WW", "color": "#8e5a2b",
+    "wants": ["wurst", "doener", "fries"], "minItems": 2, "maxItems": 4,
+    "timeFactor": 1.0, "tipBonus": 0.2, "picky": false, "weight": 1,
+    "orderLines": [
+      "Würstl, Döner, Pommes. Hauptsache fettig.",
+      "Mit extra Senf! Den legendären!",
+      "Der Willi hat Kohldampf, und zwar gestern schon."
+    ],
+    "thanksLines": ["Des is a Brotzeit! Vergelt's Gott.", "Senf passt. Ihr seids recht."],
+    "angryLines": ["Zu spät! Jetzt is der Willi grantig.", "Do schaust, gell? Viel zu spät!"],
+    "coldLines": ["Kalte Pommes, des is a Schmarrn.", "A kalts Würstl is a traurigs Würstl."]
+  },
+  {
+    "id": "eiskoenigin", "name": "Die Eiskönigin", "initials": "EK", "color": "#5dade2",
+    "wants": ["ice", "donut"], "minItems": 2, "maxItems": 3,
+    "timeFactor": 0.9, "tipBonus": 0.3, "picky": false, "weight": 0.8,
+    "orderLines": [
+      "Eis und Donuts. Und schnell, bevor alles zerläuft.",
+      "Ich bin kühl, aber nicht geduldig.",
+      "Wer mir geschmolzenes Eis bringt, wird eingefroren."
+    ],
+    "thanksLines": ["Eiskalt erledigt. So mag ich das.", "Perfekt gekühlt. Hier, Trinkgeld."],
+    "angryLines": ["Zu spät. Mein Herz ist jetzt aus Eis.", "Das Eis ist Suppe. Und ihr seid raus."],
+    "coldLines": ["Geschmolzen! Das ist Eis-Suppe.", "Halb geschmolzen, halb bezahlt."]
   }
 ]

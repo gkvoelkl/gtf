@@ -56,6 +56,8 @@ export class Car
     boostTimer = 0;
 
     private driftTime = 0;
+    private wobbleTimer = 0;
+    private wobbleAmount = 0;
 
     constructor (
         sprite: Phaser.GameObjects.Image,
@@ -88,6 +90,13 @@ export class Car
         this.vehicleType = vehicle;
         this.tuning = tuning;
         this.speed = 0;
+    }
+
+    //  Lenk-Wackler (Gurke an der Scheibe, Burger Kaiser): zufälliges Zucken der Lenkung für `sec` Sekunden
+    wobble (sec: number, amount: number)
+    {
+        this.wobbleTimer = sec;
+        this.wobbleAmount = amount;
     }
 
     //  Fahrwerte tauschen, ohne anzuhalten (z. B. aggressivere Polizei ab ★★)
@@ -142,7 +151,15 @@ export class Car
         const t = this.tuning;
 
         //  Lenkeinschlag folgt dem Befehl mit begrenzter Geschwindigkeit (kein Zucken bei Tastatur/Joystick)
-        this.steer += PMath.Clamp(cmd.steer - this.steer, -t.steerResponse * dt, t.steerResponse * dt);
+        let wantSteer = cmd.steer;
+
+        if (this.wobbleTimer > 0)
+        {
+            this.wobbleTimer -= dt;
+            wantSteer = PMath.Clamp(wantSteer + Math.sin(this.wobbleTimer * 17) * this.wobbleAmount, -1, 1);
+        }
+
+        this.steer += PMath.Clamp(wantSteer - this.steer, -t.steerResponse * dt, t.steerResponse * dt);
 
         //  Drift: beginnt nur mit Tempo; beim Loslassen nach driftMinSec gibt es Schub
         const wantsDrift = !!cmd.drift && this.speed > t.fullSteerSpeed;

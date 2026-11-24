@@ -8,11 +8,14 @@ import { DriveInput } from '../input/DriveInput';
 import { Passability, type Vehicle } from '../map/Passability';
 import { readLabels, readMarkers } from '../map/tiled';
 import { type NavTarget, Navigator } from '../nav/Navigator';
+import { FoodHeatSystem } from '../systems/FoodHeatSystem';
 import { Inventory } from '../systems/Inventory';
 import { GAME_OVER, OrderSystem, shopTarget } from '../systems/OrderSystem';
 import { GadgetSystem } from '../systems/GadgetSystem';
 import { POLICE_CAUGHT, PoliceSystem, ROADBLOCKS_CHANGED } from '../systems/PoliceSystem';
-import { ROBBERY_PORTION, RobberySystem, type ShopState } from '../systems/RobberySystem';
+import {
+    ROBBERY_END, ROBBERY_PORTION, ROBBERY_START, RobberySystem, SHOP_MOVED, type ShopState
+} from '../systems/RobberySystem';
 import { RunState } from '../systems/RunState';
 import { WantedSystem } from '../systems/WantedSystem';
 import { Car, type CarTuning } from '../vehicles/Car';
@@ -30,6 +33,9 @@ const GARAGE_COLOR = 0x8a8a8a;
 
 export const VEHICLE_CHANGED = 'vehicle-changed';   // (vehicle)
 export const GARAGE_REFUSED = 'garage-refused';     // (loot, capacity) – zu viel Beute für den Roller
+export const DISGUISED = 'disguised';               // (name, starsBefore) – Waschanlage / Perücken-Paradies
+export const PICKLES = 'pickles';                   // () – Gurke an der Scheibe (Burger Kaiser)
+export const COP_SHOP = 'cop-shop';                 // () – Donau-Donuts überfallen
 export const LOOT_SEIZED = 'loot-seized';           // (lost: [FoodType, number][], penaltySec) – erwischt
 
 //  Fahrwerte: Klapperkiste = balance.player; Roller und Streifenwagen überschreiben einzelne Werte
@@ -62,6 +68,7 @@ export class GameScene extends Scene
     wanted: WantedSystem;
     police: PoliceSystem;
     gadgets: GadgetSystem;
+    heat: FoodHeatSystem;
 
     private car: Car;
     private drive: DriveInput;
@@ -72,6 +79,9 @@ export class GameScene extends Scene
     private labels: WorldLabels;
     private garages: { x: number; y: number }[] = [];
     private garageArmed = false;
+    private disguises: { x: number; y: number; name: string; cooldown: number; armed: boolean }[] = [];
+    private disguiseView?: Phaser.GameObjects.Text;
+    private disguiseTimer = 0;
 
     constructor ()
     {
@@ -117,10 +127,11 @@ export class GameScene extends Scene
         //  Systeme
         this.state = new RunState(balance.orders.strikesToLose);
         this.inventory = new Inventory(balance.player.capacity);
+        this.heat = new FoodHeatSystem(balance.heat, this.inventory);
         this.robbery = new RobberySystem(markers, SHOPS, balance.robbery, this.inventory, this.bus,
             (type) => this.orders.missing(type));
         this.orders = new OrderSystem(markers, BOSSES, this.robbery.shops, balance.orders, balance.rewards,
-            balance.delivery, this.metersPerPx, this.inventory, this.state, this.bus);
+            balance.delivery, this.metersPerPx, this.inventory, this.state, this.bus, (p) => this.heat.isCold(p));
 
         this.navigator = new Navigator(this.passability, balance.navigation, this.metersPerPx);
         this.wanted = new WantedSystem(balance.wanted, this.bus);
@@ -128,8 +139,20 @@ export class GameScene extends Scene
             balance.navigation, this.wanted, this.bus);
         this.gadgets = new GadgetSystem(this, balance.ketchup, balance.horn, this.police, this.bus);
 
+        //  Tarnung (§7.3): Waschanlage und Perücken-Paradies
+        this.disguises = markers
+            .filter((m) => m.type === 'carwash' || m.type === 'disguise')
+            .map((m) => ({ x: m.x, y: m.y, name: m.name, cooldown: 0, armed: false }));
+
+        for (const d of this.disguises)
+        {
+            new PoiView(this, d.x, d.y, balance.disguise.zoneRadiusPx, d.name.includes('Perück') ? '🥸' : '🧽', d.name, 0x00bedc);
+        }
+
         this.garages = markers.filter((m) => m.type === 'garage');
         this.garageArmed = false;
+        this.disguiseView = undefined;
+        this.disguiseTimer = 0;
 
         for (const g of this.garages)
         {
@@ -158,6 +181,24 @@ export class GameScene extends Scene
             this.wanted.add(wantedDelta);
             this.police.reportAt(shop.x, shop.y);
         });
+
+        //  Besondere Lokale: Donau-Donuts = sofort Höchststufe, Burger Kaiser wirft Gurken
+        this.bus.on(ROBBERY_START, (shop: ShopState) => {
+            if (shop.def.special === 'copShop')
+            {
+                this.wanted.raiseTo(balance.robbery.copShopStars);
+                this.police.reportAt(shop.x, shop.y);
+                this.bus.emit(COP_SHOP);
+            }
+        });
+        this.bus.on(ROBBERY_END, (shop: ShopState, portions: number) => {
+            if (shop.def.special === 'pickles' && portions > 0)
+            {
+                this.car.wobble(balance.robbery.pickleWobbleSec, balance.robbery.pickleWobbleAmount);
+                this.bus.emit(PICKLES);
+            }
+        });
+        this.bus.on(SHOP_MOVED, (shop: ShopState) => this.shopViews.get(shop.def.id)?.moveTo(shop.x, shop.y));
 
         //  Erwischt: Beute weg, Fahndung 0, Zeitstrafe, Polizei zieht ab
         this.bus.on(POLICE_CAUGHT, () => {
@@ -214,13 +255,60 @@ export class GameScene extends Scene
         this.police.update(car, this.cameras.main.worldView, dt);
         this.wanted.update(this.police.seen, dt);
         this.gadgets.update(dt);
+        this.heat.update(dt);
         this.updateGarage();
+        this.updateDisguise(dt);
         this.robbery.update(car.x, car.y, car.speed, dt);
         this.orders.update(car.x, car.y, car.speed, dt);
         this.updateNavigator();
         this.updateViews(time);
         this.updateCamera();
         this.labels.update(this.cameras.main);
+    }
+
+    //  Tarnung: in der Zone anhalten -> Fahndung −2 Sterne, Polizei verliert die Spur, Schnurrbart-Gag
+    private updateDisguise (dt: number)
+    {
+        const car = this.car;
+        const zone = balance.disguise;
+
+        for (const d of this.disguises)
+        {
+            d.cooldown = Math.max(0, d.cooldown - dt);
+            const inZone = Math.hypot(d.x - car.x, d.y - car.y) <= zone.zoneRadiusPx;
+
+            if (!inZone)
+            {
+                d.armed = true;
+                continue;
+            }
+
+            if (!d.armed || d.cooldown > 0 || Math.abs(car.speed) > zone.stopSpeed || this.wanted.stars === 0)
+            {
+                continue;
+            }
+
+            d.armed = false;
+            d.cooldown = zone.cooldownSec;
+            const before = this.wanted.stars;
+            this.wanted.reduce(balance.wanted.disguiseReduction);
+            this.police.loseTrack();
+            this.disguiseTimer = 10;
+            this.bus.emit(DISGUISED, d.name, before);
+        }
+
+        //  Schnurrbart über dem Auto, solange die Tarnung „frisch“ ist
+        this.disguiseTimer = Math.max(0, this.disguiseTimer - dt);
+
+        if (this.disguiseTimer > 0)
+        {
+            this.disguiseView ??= this.add.text(0, 0, '🥸', { fontSize: '10px', resolution: 8 }).setOrigin(0.5).setDepth(12);
+            this.disguiseView.setPosition(car.x, car.y - 9).setVisible(true);
+        }
+        else
+        {
+            this.disguiseView?.setVisible(false);
+        }
     }
 
     get vehicle (): Vehicle
