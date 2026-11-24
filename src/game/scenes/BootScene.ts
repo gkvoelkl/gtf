@@ -40,6 +40,6 @@ export class BootScene extends Scene
 
     create ()
     {
-        this.scene.start(VIEWER_MODE ? 'MapViewerScene' : 'GameScene');
+        this.scene.start(VIEWER_MODE ? 'MapViewerScene' : 'MenuScene');
     }
 }

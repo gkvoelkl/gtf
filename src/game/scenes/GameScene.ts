@@ -372,6 +372,14 @@ export class GameScene extends Scene
             .sort((a, b) => Number(b.relevant) - Number(a.relevant) || a.meters - b.meters);
     }
 
+    //  Bildschirmposition des Autos (für Sprechblasen im HUD)
+    carScreen (): { x: number; y: number }
+    {
+        const cam = this.cameras.main;
+
+        return { x: (this.car.x - cam.worldView.x) * cam.zoom, y: (this.car.y - cam.worldView.y) * cam.zoom };
+    }
+
     //  Richtungspfeil: Auto und Navi-Ziel in Bildschirmkoordinaten (null = kein Ziel)
     targetInfo (): TargetInfo | null
     {

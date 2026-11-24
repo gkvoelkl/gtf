@@ -3,7 +3,7 @@
 Abgeleitet aus `GAME_DESIGN.md`. Abschnittsverweise (§) beziehen sich auf das Design-Dokument.
 Reihenfolge: Meilenstein für Meilenstein – der nächste startet erst nach Freigabe des vorherigen.
 
-**Stand (24.11.2026):** Meilenstein 0–3 freigegeben · Meilenstein 4 in Arbeit (Etappe A Spielmechanik fertig).
+**Stand (24.11.2026):** Meilenstein 0–3 freigegeben · Meilenstein 4 in Arbeit (Etappen A und B fertig).
 
 ---
 
@@ -155,20 +155,21 @@ Reihenfolge: Meilenstein für Meilenstein – der nächste startet erst nach Fre
   Die Eiskönigin (Kumpfmühl: Eis, Donuts) – damit hat jedes Lokal einen Abnehmer
 - [x] Max. 2 aktive Bestellungen (ab der 5. Lieferung; zwei Bestell-Panels übereinander)
 
-**Etappe B – Menü und Komfort**
-- [ ] Sprechblasen-Gags für Rico & Rosa, Bosse, Polizei-Funk (Sprüche aus §4 und §11)
-- [ ] `MenuScene`
-- [ ] Option Hilfen: Navi und Hinweiszeile ein/aus (für Fortgeschrittene)
-- [ ] Navi mit Straßennamen („rechts in die Goliathstraße“) – Straßenname je Tile im Karten-Build ablegen
-- [ ] Option Steuerung: „Bildschirm“ (Standard, bevorzugt) oder „Klassisch“ (↑ Gas, ↓ Bremse/Rückwärts,
-  ←/→ lenken relativ zum Auto) – für Tastatur und Joystick; Wahl in `localStorage` (mit try/catch)
-- [ ] Highscore in `localStorage` (mit try/catch)
+**Etappe B – Menü und Komfort (fertig)**
+- [x] Sprechblasen über dem Auto für Rico & Rosa (`src/data/lines.json`: Zankereien, Überfall, Ketchup,
+  Polizei, Erwischt, kaltes Essen); Bosse sprechen im Handy-Popup und bei der Abrechnung, Polizei-Funk als Meldung
+- [x] `MenuScene`: Spielen, Optionen, Rekord, Credits (Quellenhinweise); Game Over führt zurück ins Menü
+- [x] Option Hilfen: Navi und Hinweiszeile ein/aus (der Richtungspfeil bleibt)
+- [x] Option Steuerung: „Bildschirm“ (Standard) oder „Klassisch“ (↑ Gas, ↓ Bremse/Rückwärts, ←/→ lenken) –
+  für Tastatur und Joystick; Einstellungen in `localStorage` (`src/game/settings.ts`, mit try/catch)
+- [x] Highscore (Geld, Lieferungen) in `localStorage`, „Neuer Rekord!“ im Game Over
 
 **Etappe C – Polizei ★★★★/★★★★★**
 - [ ] ★★★★ Hubschrauber mit Suchkegel (Pilot isst Donut)
 - [ ] ★★★★★ Polizei sperrt Altstadt-Ausgänge
 
 **Etappe D – Extras**
+- [ ] Navi mit Straßennamen („rechts in die Goliathstraße“) – Straßenname je Tile im Karten-Build ablegen
 - [ ] Optionale Minimap
 
 ---

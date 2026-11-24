@@ -1,0 +1,37 @@
+{
+  "banter": [
+    { "who": "Rosa", "text": "Anschnallen, die Pizza nicht!" },
+    { "who": "Rico", "text": "Ich hab Senf auf der Rückbank verschüttet." },
+    { "who": "Rico", "text": "Rechts! Nein, das andere Rechts!" },
+    { "who": "Rosa", "text": "Die Pommes werden kalt, Rico!" },
+    { "who": "Rico", "text": "Riechst du das? Das ist der Duft von Freiheit. Und Knoblauch." },
+    { "who": "Rosa", "text": "Wenn wir am Dom vorbeikommen, wink mal." },
+    { "who": "Rico", "text": "Ist das hier eine Einbahnstraße? … War." },
+    { "who": "Rosa", "text": "Die Steinerne Brücke ist für Roller. Merk dir das endlich." }
+  ],
+  "robbery": [
+    { "who": "Rico", "text": "Hände hoch – und das Essen auch!" },
+    { "who": "Rosa", "text": "Motor läuft, Schatz. Mach schnell!" },
+    { "who": "Rico", "text": "Einmal alles zum Mitnehmen. Wirklich alles." }
+  ],
+  "drift": [
+    { "who": "Rosa", "text": "Festhalten!" },
+    { "who": "Rosa", "text": "Kurve? Welche Kurve?" }
+  ],
+  "ketchup": [
+    { "who": "Rico", "text": "Ketchup marsch!" },
+    { "who": "Rico", "text": "Mit Soße, Herr Wachtmeister?" }
+  ],
+  "police": [
+    { "who": "Rosa", "text": "Blaulicht hinter uns!" },
+    { "who": "Rico", "text": "Die haben uns! Fahr, Rosa, fahr!" }
+  ],
+  "caught": [
+    { "who": "Rico", "text": "Ich hab nichts gesehen, die Pizza war schon kalt!" },
+    { "who": "Rosa", "text": "Das war unser Abendessen …" }
+  ],
+  "cold": [
+    { "who": "Rosa", "text": "Die Pommes werden kalt, Rico!" },
+    { "who": "Rico", "text": "Pust mal auf die Pizza, vielleicht hilft das." }
+  ]
+}

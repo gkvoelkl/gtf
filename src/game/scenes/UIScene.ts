@@ -1,9 +1,12 @@
 import { Scene } from 'phaser';
 import balance from '../../data/balance.json';
+import lines from '../../data/lines.json';
+import { GEODATA_ATTRIBUTION } from '../credits';
 import { food, type FoodType, pick } from '../data/gameData';
 import { VirtualJoystick } from '../input/VirtualJoystick';
 import { type Delivery, type Order, ORDER_DONE, ORDER_FAILED, ORDER_INCOMPLETE, ORDER_NEW } from '../systems/OrderSystem';
-import { HORN, KETCHUP_EMPTY } from '../systems/GadgetSystem';
+import { getSettings } from '../settings';
+import { HORN, KETCHUP_EMPTY, KETCHUP_THROWN } from '../systems/GadgetSystem';
 import { POLICE_STUNNED, ROADBLOCKS_CHANGED } from '../systems/PoliceSystem';
 import { ROBBERY_END, ROBBERY_PORTION, ROBBERY_START, type RobberyEndReason, type ShopState } from '../systems/RobberySystem';
 import { WANTED_CHANGED } from '../systems/WantedSystem';
@@ -12,6 +15,7 @@ import { CatchWarning, CaughtBanner } from '../ui/CaughtBanner';
 import { NaviPanel } from '../ui/NaviPanel';
 import { OrderPanel } from '../ui/OrderPanel';
 import { PhonePopup } from '../ui/PhonePopup';
+import { type Line, SpeechBubble } from '../ui/SpeechBubble';
 import { uiText } from '../ui/style';
 import { TargetArrow } from '../ui/TargetArrow';
 import { TargetPicker } from '../ui/TargetPicker';
@@ -21,7 +25,6 @@ import {
     COP_SHOP, DISGUISED, GARAGE_REFUSED, type GameScene, LOOT_SEIZED, PICKLES, VEHICLE_CHANGED
 } from './GameScene';
 
-const ATTRIBUTION = 'Geobasisdaten: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de · CC BY 4.0 (Daten verändert)';
 
 //  Sprüche der Kassierer beim Überfall (§11) – harmloser Slapstick
 const CASHIER_LINES = [
@@ -67,6 +70,9 @@ export class UIScene extends Scene
     private catchWarning: CatchWarning;
     private seizedUntil = 0;    // bis dahin erklärt die Hinweiszeile, warum das Navi zurück zum Lokal führt
     private uiScale = 1;
+    private bubble: SpeechBubble;
+    private nextBanter = 0;
+    private warnedCold = false;
 
     constructor ()
     {
@@ -99,6 +105,9 @@ export class UIScene extends Scene
         this.toasts = new Toasts(this);
         this.actions = new ActionButtons(this);
         this.catchWarning = new CatchWarning(this);
+        this.bubble = new SpeechBubble(this);
+        this.nextBanter = this.time.now + 15000;
+        this.warnedCold = false;
         this.caught = new CaughtBanner(this);
         this.stars = new WantedStars(this, balance.wanted.maxStars);
         this.vehicleTag = this.add.text(0, 0, '', {
@@ -110,7 +119,7 @@ export class UIScene extends Scene
             fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '11px', color: '#ffffff',
             backgroundColor: 'rgba(15,15,20,0.6)', padding: { x: 5, y: 2 }, resolution
         }).setOrigin(1, 1);
-        this.credits = this.add.text(0, 0, ATTRIBUTION, {
+        this.credits = this.add.text(0, 0, GEODATA_ATTRIBUTION, {
             fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '9px', color: '#ffffff',
             backgroundColor: 'rgba(15,15,20,0.5)', padding: { x: 4, y: 2 }, resolution
         }).setAlpha(0.8);
@@ -146,10 +155,47 @@ export class UIScene extends Scene
             this.shownOrders = orders.length;
             this.layout();
         }
-        this.navi.update(g.navigator.target, g.navigator.instruction, !!g.navigator.manual);
+        //  Hilfen (Menü-Option): Navi-Panel und Hinweiszeile ausblendbar, der Richtungspfeil bleibt
+        const helpers = getSettings().helpers;
+        this.navi.update(helpers ? g.navigator.target : null, g.navigator.instruction, !!g.navigator.manual);
+        this.updateBubble(time);
         this.updateHint();
         this.arrow.update(g.targetInfo(), time);
         this.fps.setText(`${Math.round(this.game.loop.actualFps)} FPS`);
+    }
+
+    //  Sprechblasen: Zankereien zwischendurch, Warnung bei kaltem Essen
+    private updateBubble (time: number)
+    {
+        const g = this.gameScene;
+        const car = g.carScreen();
+        this.bubble.update(car.x, car.y, this.uiScale);
+
+        const anyCold = g.inventory.portions.some((p) => g.heat.isCold(p));
+
+        if (!g.inventory.total)
+        {
+            this.warnedCold = false;
+        }
+        else if (anyCold && !this.warnedCold)
+        {
+            this.warnedCold = true;
+            this.say('cold', true);
+        }
+
+        if (time >= this.nextBanter)
+        {
+            this.nextBanter = time + 25000 + Math.random() * 15000;
+            this.say('banter');
+        }
+    }
+
+    private say (topic: keyof typeof lines, force = false)
+    {
+        if (force || !this.bubble.busy)
+        {
+            this.bubble.say(pick(lines[topic] as Line[]));
+        }
     }
 
     private openPicker ()
@@ -200,7 +246,7 @@ export class UIScene extends Scene
             }
         }
 
-        this.hint.setText(text).setVisible(text !== '');
+        this.hint.setText(text).setVisible(text !== '' && getSettings().helpers);
     }
 
     //  Ereignisse der Spielsysteme -> Popup und Meldungen
@@ -236,6 +282,7 @@ export class UIScene extends Scene
         bus.on(ROBBERY_START, (shop: ShopState) => {
             this.toasts.show(`Überfall auf ${shop.def.name}! Stehen bleiben …`, '#ffd400');
             this.toasts.show(`Kasse: „${pick(CASHIER_LINES)}“`);
+            this.say('robbery', true);
         });
         bus.on(ROBBERY_PORTION, (_shop: ShopState, type: FoodType) => this.toasts.show(`+1 ${food(type).icon}`, '#ffd400'));
         bus.on(WANTED_CHANGED, (stars: number) => {
@@ -247,12 +294,19 @@ export class UIScene extends Scene
             if (stars === 1)
             {
                 this.toasts.show(pick(RADIO_LINES));
+                this.say('police');
             }
         });
         bus.on(LOOT_SEIZED, (lost: [FoodType, number][], penaltySec: number) => {
             this.caught.show(lost, penaltySec);
             this.seizedUntil = this.time.now + 9000;
-            this.toasts.show('Rico: „Ich hab nichts gesehen, die Pizza war schon kalt!“');
+            this.say('caught', true);
+        });
+        bus.on(KETCHUP_THROWN, () => {
+            if (Math.random() < 0.4)
+            {
+                this.say('ketchup');
+            }
         });
         bus.on(POLICE_STUNNED, () => this.toasts.show('🍅 Streife schleudert im Ketchup!', '#ff7070'));
         bus.on(KETCHUP_EMPTY, () => this.toasts.show('Kein Ketchup mehr – kommt gleich nach.', '#ff9f1a'));

@@ -4,9 +4,10 @@ import { GameOverScene } from './scenes/GameOverScene';
 import { GameScene } from './scenes/GameScene';
 import { MapViewerScene } from './scenes/MapViewerScene';
 import { MapViewerUIScene } from './scenes/MapViewerUIScene';
+import { MenuScene } from './scenes/MenuScene';
 import { UIScene } from './scenes/UIScene';
 
-//  Meilenstein 2: Spielschleife Bestellen -> Überfallen -> Liefern. Karten-Betrachter über `?viewer`.
+//  Menü -> Spiel (Bestellen, Überfallen, Liefern, Polizei) -> Game Over. Karten-Betrachter über `?viewer`.
 const config: Phaser.Types.Core.GameConfig = {
     type: AUTO,
     title: 'Get the Food! Regensburg Edition',
@@ -23,6 +24,7 @@ const config: Phaser.Types.Core.GameConfig = {
     },
     scene: [
         BootScene,
+        MenuScene,
         GameScene,
         UIScene,
         GameOverScene,

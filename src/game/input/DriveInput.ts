@@ -1,4 +1,5 @@
 import { Input } from 'phaser';
+import { getSettings } from '../settings';
 import type { ActionState } from '../ui/ActionButtons';
 import type { Car, DriveCommand } from '../vehicles/Car';
 import type { VirtualJoystick } from './VirtualJoystick';
@@ -41,12 +42,23 @@ export class DriveInput
         const k = this.keys;
         const drift = !!touch.actions?.drift || !!k?.shift.isDown;
         const joystick = touch.joystick;
+        const classic = getSettings().controls === 'classic';
 
         if (joystick?.active)
         {
-            return joystick.magnitude > 0
-                ? { ...car.commandToward(joystick.angle, joystick.magnitude), drift }
-                : { throttle: 0, steer: 0, drift };
+            if (joystick.magnitude <= 0)
+            {
+                return { throttle: 0, steer: 0, drift };
+            }
+
+            //  Klassisch: Joystick hoch/runter = Gas/Bremse, links/rechts = lenken (relativ zum Auto)
+            return classic
+                ? {
+                    throttle: -Math.sin(joystick.angle) * joystick.magnitude,
+                    steer: Math.cos(joystick.angle) * joystick.magnitude,
+                    drift
+                }
+                : { ...car.commandToward(joystick.angle, joystick.magnitude), drift };
         }
 
         if (!k)
@@ -54,12 +66,18 @@ export class DriveInput
             return { throttle: 0, steer: 0, drift };
         }
 
-        //  Bildschirm-bezogen wie der Joystick: ← fährt nach links, ↓ nach unten – egal, wohin das Auto
-        //  gerade zeigt. Zwei Tasten ergeben die Diagonale; keine Taste = ausrollen.
         const axis = (neg: boolean, pos: boolean) => (pos ? 1 : 0) - (neg ? 1 : 0);
         const dx = axis(k.left.isDown || k.a.isDown, k.right.isDown || k.d.isDown);
         const dy = axis(k.up.isDown || k.w.isDown, k.down.isDown || k.s.isDown);
 
+        //  Klassisch: ↑ Gas, ↓ Bremse/Rückwärts, ←/→ lenken relativ zum Auto
+        if (classic)
+        {
+            return { throttle: -dy, steer: dx, drift };
+        }
+
+        //  Bildschirm-bezogen wie der Joystick: ← fährt nach links, ↓ nach unten – egal, wohin das Auto
+        //  gerade zeigt. Zwei Tasten ergeben die Diagonale; keine Taste = ausrollen.
         return dx !== 0 || dy !== 0
             ? { ...car.commandToward(Math.atan2(dy, dx), 1), drift }
             : { throttle: 0, steer: 0, drift };
