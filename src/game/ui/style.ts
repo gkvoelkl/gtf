@@ -11,7 +11,8 @@ export function uiText (size: number, color = '#ffffff', bold = false): Phaser.T
         fontSize: `${size}px`,
         fontStyle: bold ? 'bold' : 'normal',
         color,
-        resolution: Math.min(window.devicePixelRatio || 1, 3)
+        //  doppelt aufgelöst: HUD-Elemente werden mit dem UI-Maßstab (balance.ui.scale) vergrößert
+        resolution: Math.min((window.devicePixelRatio || 1) * 2, 4)
     };
 }
 

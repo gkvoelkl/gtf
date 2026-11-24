@@ -10,6 +10,7 @@ export class TargetArrow
 {
     private gfx: Phaser.GameObjects.Graphics;
     private label: Phaser.GameObjects.Text;
+    private scale = 1;
 
     constructor (scene: Phaser.Scene)
     {
@@ -17,6 +18,12 @@ export class TargetArrow
         this.label = scene.add.text(0, 0, '', {
             ...uiText(11, '#ffffff', true), stroke: '#000000', strokeThickness: 3
         }).setOrigin(0.5).setDepth(41);
+    }
+
+    setScale (scale: number)
+    {
+        this.scale = scale;
+        this.label.setScale(scale);
     }
 
     update (info: TargetInfo | null, time: number)
@@ -31,9 +38,10 @@ export class TargetArrow
         }
 
         const angle = Math.atan2(info.targetY - info.carY, info.targetX - info.carX);
-        const pulse = 1 + 0.08 * Math.sin(time / 150);
-        const cx = info.carX + Math.cos(angle) * ORBIT;
-        const cy = info.carY + Math.sin(angle) * ORBIT;
+        const s = this.scale;
+        const pulse = (1 + 0.08 * Math.sin(time / 150)) * s;
+        const cx = info.carX + Math.cos(angle) * ORBIT * s;
+        const cy = info.carY + Math.sin(angle) * ORBIT * s;
         const len = 13 * pulse;
         const wing = 8 * pulse;
         const point = (a: number, r: number) => ({ x: cx + Math.cos(angle + a) * r, y: cy + Math.sin(angle + a) * r });
@@ -45,8 +53,8 @@ export class TargetArrow
         g.fillStyle(COLORS[info.kind], 1).fillTriangle(tip.x, tip.y, left.x, left.y, right.x, right.y);
         g.lineStyle(1.5, 0xffffff, 1).strokeTriangle(tip.x, tip.y, left.x, left.y, right.x, right.y);
 
-        const lx = info.carX + Math.cos(angle) * (ORBIT + 22);
-        const ly = info.carY + Math.sin(angle) * (ORBIT + 22);
+        const lx = info.carX + Math.cos(angle) * (ORBIT + 22) * s;
+        const ly = info.carY + Math.sin(angle) * (ORBIT + 22) * s;
         this.label.setVisible(true).setPosition(lx, ly).setText(`${Math.round(info.meters)} m`);
     }
 }

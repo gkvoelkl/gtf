@@ -9,6 +9,7 @@
   },
   "camera": { "viewTiles": 9, "speedZoomOut": 0.12, "zoomLerp": 0.008, "lookAheadSec": 0.45, "followLerp": 0.12 },
   "touch": { "joystickRadius": 56, "deadZone": 0.12 },
+  "ui": { "scale": 1.4, "panelBaseWidth": 260 },
   "navigation": {
     "costs": { "road": 5, "bridge_iron": 5, "plaza": 6, "footpath": 7, "grass": 8, "alley": 10 },
     "fallbackCost": 6, "edgePenalty": 4, "simplifyTiles": 2, "mergeTiles": 6,
@@ -24,10 +25,10 @@
   "wanted": { "decayDelaySec": 6, "decayPerSec": 0.15, "disguiseReduction": 2 },
   "heat": { "coolPerSec": 1.2, "coldThreshold": 40, "iceMultiplier": 2 },
   "orders": {
-    "baseTimeSec": 90, "refRouteMeters": 1500, "fixedShare": 0.5, "minTimeSec": 35,
+    "baseTimeSec": 90, "refRouteMeters": 1500, "fixedShare": 0.5, "minTimeSec": 45,
     "firstOrderDelaySec": 3, "nextOrderDelaySec": 5, "maxActive": 1, "strikesToLose": 3,
     "startMaxRouteMeters": 900, "routeGrowthPerDelivery": 700,
-    "beginnerDeliveries": 3, "beginnerTimeFactor": 1.5
+    "beginnerDeliveries": 4, "beginnerTimeFactor": 2
   },
   "rewards": { "perPortion": 25, "coldMultiplier": 0.5, "respectPerDelivery": 1 }
 }

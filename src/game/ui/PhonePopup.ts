@@ -15,6 +15,7 @@ export class PhonePopup
     private bg: Phaser.GameObjects.Rectangle;
     private hideTimer?: Phaser.Time.TimerEvent;
     private shownX = 0;
+    private hiddenX = 0;
 
     constructor (private scene: Phaser.Scene)
     {
@@ -29,15 +30,16 @@ export class PhonePopup
         });
     }
 
-    //  Rechte Kante, an der das Popup im sichtbaren Zustand sitzt
-    place (right: number, top: number)
+    //  Rechte Kante, an der das Popup im sichtbaren Zustand sitzt; scale = UI-Maßstab
+    place (right: number, top: number, scale: number)
     {
-        this.shownX = right - WIDTH;
-        this.container.setY(top);
+        this.shownX = right - WIDTH * scale;
+        this.hiddenX = right + 20;
+        this.container.setY(top).setScale(scale);
 
         if (!this.hideTimer)
         {
-            this.container.setX(right + 10);
+            this.container.setX(this.hiddenX);
         }
     }
 
@@ -49,7 +51,7 @@ export class PhonePopup
 
         this.hideTimer?.remove();
         this.scene.tweens.killTweensOf(this.container);
-        this.container.setVisible(true).setX(this.shownX + WIDTH + 20);
+        this.container.setVisible(true).setX(this.hiddenX);
         this.scene.tweens.add({ targets: this.container, x: this.shownX, duration: 250, ease: 'Back.Out' });
         this.hideTimer = this.scene.time.delayedCall(SHOW_MS, () => this.hide());
     }
@@ -59,7 +61,7 @@ export class PhonePopup
         this.hideTimer?.remove();
         this.hideTimer = undefined;
         this.scene.tweens.add({
-            targets: this.container, x: this.shownX + WIDTH + 20, duration: 200, ease: 'Quad.In',
+            targets: this.container, x: this.hiddenX, duration: 200, ease: 'Quad.In',
             onComplete: () => this.container.setVisible(false)
         });
     }

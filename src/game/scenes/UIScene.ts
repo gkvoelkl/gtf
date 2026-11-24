@@ -43,6 +43,7 @@ export class UIScene extends Scene
     private phone: PhonePopup;
     private arrow: TargetArrow;
     private toasts: Toasts;
+    private uiScale = 1;
 
     constructor ()
     {
@@ -114,7 +115,7 @@ export class UIScene extends Scene
         }
 
         this.scene.pause('GameScene');
-        this.picker.open(this.gameScene.navPlaces(), this.gameScene.navigator.manual);
+        this.picker.open(this.gameScene.navPlaces(), this.gameScene.navigator.manual, this.uiScale);
     }
 
     //  Einstiegshilfe: was als Nächstes zu tun ist – nur für die ersten Lieferungen
@@ -191,22 +192,33 @@ export class UIScene extends Scene
     {
         const { width, height } = this.scale;
 
-        this.strikes.setPosition(MARGIN, this.money.y + this.money.height + 2);
-        this.trunk.setPosition(MARGIN, this.strikes.y + this.strikes.height + 2);
+        //  UI-Maßstab aus balance.ui.scale, auf schmalen Bildschirmen so begrenzt, dass die Panels passen
+        const s = Math.min(balance.ui.scale, (width - 2 * MARGIN) / balance.ui.panelBaseWidth);
+        this.uiScale = s;
+
+        for (const t of [this.money, this.strikes, this.trunk, this.hint])
+        {
+            t.setScale(s);
+        }
+
+        this.strikes.setPosition(MARGIN, this.money.y + this.money.displayHeight + 2);
+        this.trunk.setPosition(MARGIN, this.strikes.y + this.strikes.displayHeight + 2);
+        this.arrow.setScale(s);
 
         //  Bestellung oben mittig; auf schmalen Bildschirmen (Hochformat) unter der Geld-/Strike-Anzeige
-        const panelHalf = 115;
-        const leftBlock = 130;
+        const panelHalf = 125 * s;
+        const leftBlock = 130 * s;
         const narrow = width / 2 - panelHalf < leftBlock;
-        const panelY = narrow ? this.trunk.y + this.trunk.height + 6 : MARGIN;
-        this.orderPanel.container.setPosition(width / 2, panelY);
+        const panelY = narrow ? this.trunk.y + this.trunk.displayHeight + 6 : MARGIN;
+        this.orderPanel.container.setPosition(width / 2, panelY).setScale(s);
 
-        const naviY = panelY + this.orderPanel.height + 6;
-        this.navi.container.setPosition(width / 2, naviY);
-        this.hint.setPosition(width / 2, naviY + this.navi.height + 6).setWordWrapWidth(Math.min(360, width - 24));
+        const naviY = panelY + this.orderPanel.height * s + 6;
+        this.navi.container.setPosition(width / 2, naviY).setScale(s);
+        const below = naviY + this.navi.height * s;
+        this.hint.setPosition(width / 2, below + 6).setWordWrapWidth(Math.min(360, (width - 24) / s));
 
-        this.phone.place(width - MARGIN, naviY + this.navi.height + 30);
-        this.toasts.place(width / 2, naviY + this.navi.height + 34);
+        this.phone.place(width - MARGIN, below + 30 * s, s);
+        this.toasts.place(width / 2, below + 34 * s, s);
 
         this.credits.setWordWrapWidth(width - MARGIN * 2);
         this.credits.setPosition(MARGIN, height - this.credits.height - MARGIN);
