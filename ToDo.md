@@ -94,6 +94,11 @@ Reihenfolge: Meilenstein für Meilenstein – der nächste startet erst nach Fre
   - [x] Meldungen: Überfall, Kassierer-Spruch, +1 Portion, Kofferraum voll, Lieferung, Strike
 - [x] `GameOverScene` (Bilanz, „Nochmal“)
 - [x] Spielschleife per Simulation geprüft (Überfall, Lieferung, verpasste Bestellungen bis Game Over)
+- [x] Review-Wünsche Einstieg: erste Bestellungen nur mit kurzer Strecke (wächst pro Lieferung), +50 % Zeit
+  für die ersten 3 Lieferungen, Hinweiszeile „was als Nächstes?“ für die ersten 3 Lieferungen
+- [x] Navi: Ziel automatisch (Bestellung) oder selbst wählen (Antippen / Taste N, Spiel pausiert),
+  Ansagen links/rechts/geradeaus/wenden mit Entfernung, Neuberechnung beim Abkommen von der Route
+  (`src/game/nav/`: `RouteField` = Distanzfeld per Dial-Algorithmus, `Navigator` = Route + Manöver)
 - [ ] Im Browser/auf dem Handy durchspielen und abnehmen
 - **Fertig, wenn:** eine komplette Runde Bestellen → Überfallen → Liefern spielbar ist.
 
@@ -135,6 +140,8 @@ Reihenfolge: Meilenstein für Meilenstein – der nächste startet erst nach Fre
 - [ ] Max. 2 aktive Bestellungen
 - [ ] Sprechblasen-Gags für Rico & Rosa, Bosse, Polizei-Funk (Sprüche aus §4 und §11)
 - [ ] `MenuScene`
+- [ ] Option Hilfen: Navi und Hinweiszeile ein/aus (für Fortgeschrittene)
+- [ ] Navi mit Straßennamen („rechts in die Goliathstraße“) – Straßenname je Tile im Karten-Build ablegen
 - [ ] Option Steuerung: „Bildschirm“ (Standard, bevorzugt) oder „Klassisch“ (↑ Gas, ↓ Bremse/Rückwärts,
   ←/→ lenken relativ zum Auto) – für Tastatur und Joystick; Wahl in `localStorage` (mit try/catch)
 - [ ] Highscore in `localStorage` (mit try/catch)

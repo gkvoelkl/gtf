@@ -1,5 +1,6 @@
 import type { Events } from 'phaser';
-import { type BossDef, type FoodType, pick } from '../data/gameData';
+import { type BossDef, food, type FoodType, pick } from '../data/gameData';
+import type { NavTarget } from '../nav/Navigator';
 import type { MapMarker } from '../map/tiled';
 import type { Inventory } from './Inventory';
 import type { ShopState } from './RobberySystem';
@@ -13,6 +14,10 @@ export interface OrderTuning
     minTimeSec: number;
     firstOrderDelaySec: number;
     nextOrderDelaySec: number;
+    startMaxRouteMeters: number;    // Einstieg: maximale Strecke der ersten Bestellung
+    routeGrowthPerDelivery: number; // … wächst pro Lieferung um so viel
+    beginnerDeliveries: number;     // so viele Lieferungen lang gibt es mehr Zeit …
+    beginnerTimeFactor: number;     // … mit diesem Faktor
 }
 
 export interface RewardTuning
@@ -50,6 +55,13 @@ export const ORDER_DONE = 'order-done';             // (order, reward, line)
 export const ORDER_FAILED = 'order-failed';         // (order, line)
 export const ORDER_INCOMPLETE = 'order-incomplete'; // (order) – am Versteck, aber Beute fehlt
 export const GAME_OVER = 'game-over';
+
+export const BOSS_ICON = '🚪';
+
+export function shopTarget (shop: ShopState): NavTarget
+{
+    return { id: shop.def.id, name: shop.def.name, icon: food(shop.def.items[0]).icon, x: shop.x, y: shop.y, kind: 'shop' };
+}
 
 interface Hideout
 {
@@ -165,9 +177,15 @@ export class OrderSystem
         }
     }
 
-    //  Aktuelles Ziel für den Richtungspfeil: fehlt noch Beute -> nächstes offenes Lokal mit passendem Essen,
-    //  sonst das Versteck des Bosses.
-    target (x: number, y: number): { x: number; y: number; kind: 'shop' | 'boss' } | null
+    //  Alle Verstecke als Navi-Ziele (für die Zielauswahl)
+    hideoutTargets (): NavTarget[]
+    {
+        return this.hideouts.map((h) => ({ id: h.boss.id, name: h.boss.name, icon: BOSS_ICON, x: h.x, y: h.y, kind: 'boss' }));
+    }
+
+    //  Automatisches Ziel für Navi und Richtungspfeil: fehlt noch Beute -> nächstes offenes Lokal mit
+    //  passendem Essen, sonst das Versteck des Bosses.
+    target (x: number, y: number): NavTarget | null
     {
         const order = this.order;
 
@@ -176,9 +194,13 @@ export class OrderSystem
             return null;
         }
 
+        const hideout = (): NavTarget => ({
+            id: order.boss.id, name: order.boss.name, icon: BOSS_ICON, x: order.bossX, y: order.bossY, kind: 'boss'
+        });
+
         if (this.hasAll)
         {
-            return { x: order.bossX, y: order.bossY, kind: 'boss' };
+            return hideout();
         }
 
         const candidates = this.shops.filter((s) => s.def.items.some((t) => this.missing(t) > 0));
@@ -186,7 +208,7 @@ export class OrderSystem
         const pool = open.length ? open : candidates;
         const shop = pool.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
 
-        return shop ? { x: shop.x, y: shop.y, kind: 'shop' } : { x: order.bossX, y: order.bossY, kind: 'boss' };
+        return shop ? shopTarget(shop) : hideout();
     }
 
     private createOrder (x: number, y: number): Order | null
@@ -199,8 +221,16 @@ export class OrderSystem
             return null;
         }
 
-        const { boss, x: bossX, y: bossY } = pick(hideouts);
-        const types = boss.wants.filter((t) => available.has(t));
+        //  Einstieg: anfangs nur Bosse mit kurzer Strecke, die erlaubte Strecke wächst mit jeder Lieferung
+        const t = this.tuning;
+        const maxMeters = t.startMaxRouteMeters + this.state.deliveries * t.routeGrowthPerDelivery;
+        const routeOf = (h: Hideout) =>
+            this.routePx(h.boss.wants.filter((w) => available.has(w)), x, y, h.x, h.y) * this.metersPerPx;
+        const near = hideouts.filter((h) => routeOf(h) <= maxMeters);
+        const pool = near.length ? near : [hideouts.reduce((a, b) => (routeOf(a) <= routeOf(b) ? a : b))];
+
+        const { boss, x: bossX, y: bossY } = pick(pool);
+        const types = boss.wants.filter((w) => available.has(w));
         const total = boss.minItems + Math.floor(Math.random() * (boss.maxItems - boss.minItems + 1));
         const counts = new Map<FoodType, number>();
 
@@ -217,17 +247,26 @@ export class OrderSystem
     }
 
     //  Zeitlimit = baseTimeSec × (fixedShare + (1 − fixedShare) × Strecke / refRouteMeters) × timeFactor des Bosses.
-    //  Strecke: Luftlinie Auto -> nächstes passendes Lokal je Essen (der Reihe nach) -> Versteck.
     private timeLimit (boss: BossDef, items: OrderItem[], x: number, y: number, bossX: number, bossY: number): number
     {
         const t = this.tuning;
+        const route = this.routePx(items.map((i) => i.type), x, y, bossX, bossY) * this.metersPerPx / t.refRouteMeters;
+        const beginner = this.state.deliveries < t.beginnerDeliveries ? t.beginnerTimeFactor : 1;
+        const limit = t.baseTimeSec * (t.fixedShare + (1 - t.fixedShare) * route) * boss.timeFactor * beginner;
+
+        return Math.max(t.minTimeSec, Math.round(limit));
+    }
+
+    //  Geschätzte Strecke (px): Luftlinie Auto -> nächstes passendes Lokal je Essen (der Reihe nach) -> Versteck
+    private routePx (types: FoodType[], x: number, y: number, bossX: number, bossY: number): number
+    {
         let px = 0;
         let cx = x;
         let cy = y;
 
-        for (const item of items)
+        for (const type of types)
         {
-            const shops = this.shops.filter((s) => s.def.items.includes(item.type));
+            const shops = this.shops.filter((s) => s.def.items.includes(type));
             const shop = shops.sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0];
 
             if (shop)
@@ -238,12 +277,7 @@ export class OrderSystem
             }
         }
 
-        px += Math.hypot(bossX - cx, bossY - cy);
-
-        const route = px * this.metersPerPx / t.refRouteMeters;
-        const limit = t.baseTimeSec * (t.fixedShare + (1 - t.fixedShare) * route) * boss.timeFactor;
-
-        return Math.max(t.minTimeSec, Math.round(limit));
+        return px + Math.hypot(bossX - cx, bossY - cy);
     }
 
     private deliver (order: Order)

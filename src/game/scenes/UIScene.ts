@@ -4,10 +4,12 @@ import { food, type FoodType, pick } from '../data/gameData';
 import { VirtualJoystick } from '../input/VirtualJoystick';
 import { type Order, ORDER_DONE, ORDER_FAILED, ORDER_INCOMPLETE, ORDER_NEW } from '../systems/OrderSystem';
 import { ROBBERY_END, ROBBERY_PORTION, ROBBERY_START, type RobberyEndReason, type ShopState } from '../systems/RobberySystem';
+import { NaviPanel } from '../ui/NaviPanel';
 import { OrderPanel } from '../ui/OrderPanel';
 import { PhonePopup } from '../ui/PhonePopup';
 import { uiText } from '../ui/style';
 import { TargetArrow } from '../ui/TargetArrow';
+import { TargetPicker } from '../ui/TargetPicker';
 import { Toasts } from '../ui/Toasts';
 import type { GameScene } from './GameScene';
 
@@ -35,6 +37,9 @@ export class UIScene extends Scene
     private fps: Phaser.GameObjects.Text;
     private credits: Phaser.GameObjects.Text;
     private orderPanel: OrderPanel;
+    private navi: NaviPanel;
+    private picker: TargetPicker;
+    private hint: Phaser.GameObjects.Text;
     private phone: PhonePopup;
     private arrow: TargetArrow;
     private toasts: Toasts;
@@ -56,6 +61,14 @@ export class UIScene extends Scene
 
         this.arrow = new TargetArrow(this);
         this.orderPanel = new OrderPanel(this);
+        this.navi = new NaviPanel(this, () => this.openPicker());
+        this.picker = new TargetPicker(this,
+            (target) => this.gameScene.navigator.setManual(target),
+            () => this.scene.resume('GameScene'));
+        this.hint = this.add.text(0, 0, '', {
+            ...uiText(13, '#ffe066', true), stroke: '#000000', strokeThickness: 4, align: 'center'
+        }).setOrigin(0.5, 0).setDepth(50);
+        this.input.keyboard?.on('keydown-N', () => this.openPicker());
         this.phone = new PhonePopup(this);
         this.toasts = new Toasts(this);
 
@@ -87,8 +100,58 @@ export class UIScene extends Scene
         this.trunk.setText(`Kofferraum ${g.inventory.total}/${g.inventory.capacity}${loot ? '  ' + loot : ''}`);
 
         this.orderPanel.update(g.orders.order, g.inventory);
+        this.navi.update(g.navigator.target, g.navigator.instruction, !!g.navigator.manual);
+        this.updateHint();
         this.arrow.update(g.targetInfo(), time);
         this.fps.setText(`${Math.round(this.game.loop.actualFps)} FPS`);
+    }
+
+    private openPicker ()
+    {
+        if (this.picker.isOpen)
+        {
+            return;
+        }
+
+        this.scene.pause('GameScene');
+        this.picker.open(this.gameScene.navPlaces(), this.gameScene.navigator.manual);
+    }
+
+    //  Einstiegshilfe: was als Nächstes zu tun ist – nur für die ersten Lieferungen
+    private updateHint ()
+    {
+        const g = this.gameScene;
+        const order = g.orders.order;
+        let text = '';
+
+        if (g.state.deliveries < balance.hints.untilDeliveries)
+        {
+            //  Immer das Ziel der Bestellung nennen, auch wenn im Navi gerade ein anderes Ziel gewählt ist
+            const target = g.navigator.auto;
+
+            if (!order)
+            {
+                text = '📱 Warte auf eine Bestellung …';
+            }
+            else if (g.robbery.active)
+            {
+                text = 'Stehen bleiben! Die Beute wird eingepackt …';
+            }
+            else if (g.orders.hasAll)
+            {
+                text = `Alles im Kofferraum – ab zu ${order.boss.name} und dort anhalten!`;
+            }
+            else if (target?.kind === 'shop')
+            {
+                text = `Fahr zu ${target.name} und halte im Kreis an – Überfall!`;
+            }
+            else if (target)
+            {
+                text = `Navi-Ziel: ${target.name}`;
+            }
+        }
+
+        this.hint.setText(text).setVisible(text !== '');
     }
 
     //  Ereignisse der Spielsysteme -> Popup und Meldungen
@@ -138,8 +201,12 @@ export class UIScene extends Scene
         const panelY = narrow ? this.trunk.y + this.trunk.height + 6 : MARGIN;
         this.orderPanel.container.setPosition(width / 2, panelY);
 
-        this.phone.place(width - MARGIN, panelY + this.orderPanel.height + 8);
-        this.toasts.place(width / 2, panelY + this.orderPanel.height + 12);
+        const naviY = panelY + this.orderPanel.height + 6;
+        this.navi.container.setPosition(width / 2, naviY);
+        this.hint.setPosition(width / 2, naviY + this.navi.height + 6).setWordWrapWidth(Math.min(360, width - 24));
+
+        this.phone.place(width - MARGIN, naviY + this.navi.height + 30);
+        this.toasts.place(width / 2, naviY + this.navi.height + 34);
 
         this.credits.setWordWrapWidth(width - MARGIN * 2);
         this.credits.setPosition(MARGIN, height - this.credits.height - MARGIN);

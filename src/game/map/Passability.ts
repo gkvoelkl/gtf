@@ -95,6 +95,22 @@ export class Passability
         return this.kindNames[this.kinds[ty * this.width + tx]];
     }
 
+    //  Fahrkosten je Tile für die Wegsuche (Navi, später Polizei): 0 = gesperrt, sonst Kosten nach
+    //  Untergrund (`costs[kind]`, fehlend = `fallback`). Ganzzahlig für die Eimer-Warteschlange in RouteField.
+    costGrid (vehicle: Vehicle, costs: Record<string, number>, fallback: number): Uint8Array
+    {
+        const byKind = this.kindNames.map((name) => Math.max(1, Math.round(costs[name] ?? fallback)));
+        const grid = this.grids[vehicle];
+        const out = new Uint8Array(grid.length);
+
+        for (let i = 0; i < grid.length; i++)
+        {
+            out[i] = grid[i] ? byKind[this.kinds[i]] : 0;
+        }
+
+        return out;
+    }
+
     isPassable (vehicle: Vehicle, tx: number, ty: number): boolean
     {
         if (tx < 0 || ty < 0 || tx >= this.width || ty >= this.height)

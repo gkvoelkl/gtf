@@ -5,8 +5,9 @@ import { createPlaceholderTextures, PLAYER_CAR_BODY, TEX_PLAYER_CAR } from '../g
 import { DriveInput } from '../input/DriveInput';
 import { Passability } from '../map/Passability';
 import { readMarkers } from '../map/tiled';
+import { type NavTarget, Navigator } from '../nav/Navigator';
 import { Inventory } from '../systems/Inventory';
-import { GAME_OVER, OrderSystem } from '../systems/OrderSystem';
+import { GAME_OVER, OrderSystem, shopTarget } from '../systems/OrderSystem';
 import { RobberySystem } from '../systems/RobberySystem';
 import { RunState } from '../systems/RunState';
 import { Car } from '../vehicles/Car';
@@ -41,6 +42,7 @@ export class GameScene extends Scene
     inventory: Inventory;
     orders: OrderSystem;
     robbery: RobberySystem;
+    navigator: Navigator;
 
     private car: Car;
     private drive: DriveInput;
@@ -99,6 +101,8 @@ export class GameScene extends Scene
         this.orders = new OrderSystem(markers, BOSSES, this.robbery.shops, balance.orders, balance.rewards,
             balance.delivery, this.metersPerPx, this.inventory, this.state, this.bus);
 
+        this.navigator = new Navigator(this.passability, balance.navigation, this.metersPerPx);
+
         for (const shop of this.robbery.shops)
         {
             this.shopViews.set(shop.def.id, new PoiView(this, shop.x, shop.y, balance.robbery.zoneRadiusPx,
@@ -139,14 +143,32 @@ export class GameScene extends Scene
         car.update(this.drive.read(car), dt);
         this.robbery.update(car.x, car.y, car.speed, dt);
         this.orders.update(car.x, car.y, car.speed, dt);
+        this.updateNavigator();
         this.updateViews(time);
         this.updateCamera();
     }
 
-    //  Richtungspfeil: Auto und Ziel in Bildschirmkoordinaten (null = kein Ziel)
+    //  Ziele für die Navi-Auswahl: Lokale und Verstecke, für die aktive Bestellung wichtige zuerst
+    navPlaces (): { target: NavTarget; meters: number; relevant: boolean }[]
+    {
+        const order = this.orders.order;
+        const places = [
+            ...this.robbery.shops.map((shop) => ({
+                target: shopTarget(shop),
+                relevant: shop.def.items.some((t) => this.orders.missing(t) > 0)
+            })),
+            ...this.orders.hideoutTargets().map((target) => ({ target, relevant: order?.boss.id === target.id }))
+        ];
+
+        return places
+            .map((p) => ({ ...p, meters: Math.hypot(p.target.x - this.car.x, p.target.y - this.car.y) * this.metersPerPx }))
+            .sort((a, b) => Number(b.relevant) - Number(a.relevant) || a.meters - b.meters);
+    }
+
+    //  Richtungspfeil: Auto und Navi-Ziel in Bildschirmkoordinaten (null = kein Ziel)
     targetInfo (): TargetInfo | null
     {
-        const target = this.orders.target(this.car.x, this.car.y);
+        const target = this.navigator.target;
 
         if (!target)
         {
@@ -166,10 +188,24 @@ export class GameScene extends Scene
         };
     }
 
+    //  Navi: selbst gewähltes Ziel gilt, bis man dort angekommen ist; sonst automatisches Ziel der Bestellung
+    private updateNavigator ()
+    {
+        const nav = this.navigator;
+        const manual = nav.manual;
+
+        if (manual && Math.hypot(manual.x - this.car.x, manual.y - this.car.y) <= balance.delivery.zoneRadiusPx)
+        {
+            nav.setManual(null);
+        }
+
+        nav.update(this.car.x, this.car.y, this.car.heading, this.orders.target(this.car.x, this.car.y));
+    }
+
     private updateViews (time: number)
     {
         const order = this.orders.order;
-        const target = this.orders.target(this.car.x, this.car.y);
+        const target = this.navigator.target;
         const secPerPortion = balance.robbery.secondsPerPortion;
 
         for (const shop of this.robbery.shops)
@@ -182,7 +218,7 @@ export class GameScene extends Scene
             view.setHighlight(target?.kind === 'shop' && target.x === shop.x && target.y === shop.y, time);
         }
 
-        this.bossViews.forEach((view, id) => view.setHighlight(order?.boss.id === id, time));
+        this.bossViews.forEach((view, id) => view.setHighlight(target?.id === id || (!target && order?.boss.id === id), time));
     }
 
     //  Startausrichtung: die der 8 Himmelsrichtungen mit der längsten freien Strecke.
