@@ -85,6 +85,12 @@ export class Passability
         }
     }
 
+    //  Untergrund aller Tiles (Index in names) – z. B. für die Minimap
+    kindTable (): { kinds: Uint8Array; names: readonly string[] }
+    {
+        return { kinds: this.kinds, names: this.kindNames };
+    }
+
     //  Untergrund (Tile-Eigenschaft `kind`) an einer Weltposition, '' außerhalb der Karte
     kindAtWorld (x: number, y: number): string
     {

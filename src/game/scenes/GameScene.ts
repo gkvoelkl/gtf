@@ -8,6 +8,7 @@ import { DriveInput } from '../input/DriveInput';
 import { Passability, type Vehicle } from '../map/Passability';
 import { readLabels, readMarkers } from '../map/tiled';
 import { type NavTarget, Navigator } from '../nav/Navigator';
+import { type StreetNameData, StreetNames } from '../nav/StreetNames';
 import { FoodHeatSystem } from '../systems/FoodHeatSystem';
 import { Inventory } from '../systems/Inventory';
 import { GAME_OVER, OrderSystem, shopTarget } from '../systems/OrderSystem';
@@ -136,6 +137,7 @@ export class GameScene extends Scene
             balance.delivery, this.metersPerPx, this.inventory, this.state, this.bus, (p) => this.heat.isCold(p));
 
         this.navigator = new Navigator(this.passability, balance.navigation, this.metersPerPx);
+        this.navigator.setStreetNames(new StreetNames(this.cache.json.get('strassen') as StreetNameData));
         this.wanted = new WantedSystem(balance.wanted, this.bus);
         //  Altstadt-Rechteck (UTM) -> Weltpixel, für die Ausgangssperren bei ★★★★★
         const originE = Number(props.find((p) => p.name === 'originE')?.value ?? 0);

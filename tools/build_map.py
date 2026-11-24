@@ -768,6 +768,9 @@ def main() -> None:
                                              "landmark", 11, repeat=True))
                     oid += 1
 
+    # ---------------------------------------------------------- Straßennamen je Tile (Navi-Ansagen)
+    write_street_names(axes, names, plazas, ground, bridges)
+
     # ---------------------------------------------------------- Optik (Autotiles)
     print("Tileset zeichnen …")
     marks = road_markings(ground == T["road"], axis_names, axis_vec, primary_axis)
@@ -840,6 +843,46 @@ def main() -> None:
     (CACHE / "build-report.json").write_text(json.dumps(
         {"net": stats, "bridges": sorted(set(bridge_log)), "markers": marker_log}, ensure_ascii=False, indent=1))
     print("Fertig:", OUT_MAPS / "altstadt.json")
+
+
+def write_street_names(axes, names, plazas, ground, bridges) -> None:
+    """Straßen-/Platzname je befahrbarem Tile -> public/maps/altstadt-strassen.json (lauflängenkodiert).
+
+    Erst Nebenstraßen, dann Nebenachsen, dann Hauptachsen (die Wichtigeren überschreiben an Kreuzungen),
+    zuletzt Plätze innerhalb ihrer Fläche. Das Navi sagt damit „rechts · Goliathstraße“ an.
+    """
+    open_tiles = (ground > 0) | (bridges > 0)
+    grid = np.zeros((H, W), dtype=np.int32)
+    index = {"": 0}
+
+    def idx(n):
+        if n not in index:
+            index[n] = len(index)
+        return index[n]
+
+    for rank, radius in ((0, 3.5), (1, 5.0), (2, 7.5)):
+        for ref, _attrs, line in axes:
+            n = names.get(ref or "", "")
+            if not n:
+                continue
+            r = 2 if n in PRIMARY else 1 if n in SECONDARY else 0
+            if r == rank:
+                stamp_line(grid, line, radius, idx(n), where=open_tiles)
+    for n, ring in plazas:
+        grid[polygon_mask(ring) & open_tiles & (ground == T["plaza"])] = idx(n)
+
+    flat = grid.flatten()
+    rle = []
+    start = 0
+    for i in range(1, len(flat) + 1):
+        if i == len(flat) or flat[i] != flat[start]:
+            rle += [int(flat[start]), i - start]
+            start = i
+    names_list = [n for n, _i in sorted(index.items(), key=lambda kv: kv[1])]
+    (OUT_MAPS / "altstadt-strassen.json").write_text(
+        json.dumps({"width": W, "height": H, "names": names_list, "rle": rle}, ensure_ascii=False, separators=(",", ":")),
+        "utf-8")
+    print(f"  Straßennamen: {len(names_list) - 1} Namen, {int((flat > 0).sum())} Tiles")
 
 
 def sample_line(line):

@@ -1,5 +1,6 @@
 import type { Passability, Vehicle } from '../map/Passability';
 import { RouteField, routeCosts, type TilePoint } from './RouteField';
+import type { StreetNames } from './StreetNames';
 
 export type Turn = 'straight' | 'slight-left' | 'slight-right' | 'left' | 'right'
     | 'sharp-left' | 'sharp-right' | 'uturn' | 'arrive';
@@ -19,6 +20,14 @@ export interface NavInstruction
     turn: Turn;
     meters: number;             // bis zum Manöver
     remainingMeters: number;    // bis zum Ziel (Fahrweg)
+    street: string;             // Straße nach dem Manöver (geradeaus: die aktuelle), '' = unbekannt
+}
+
+interface Maneuver
+{
+    turn: Turn;
+    at: number;                 // kumulierte Länge (Tiles) des Knicks
+    street: string;             // Straße, in die abgebogen wird
 }
 
 export interface NavTuning
@@ -53,7 +62,8 @@ export class Navigator
     //  Einmal pro (Neu-)Berechnung gebaut; pro Frame wird nur der Fortschritt entlang der Route verfolgt.
     private path: TilePoint[] = [];
     private cum: number[] = [];
-    private maneuvers: { turn: Turn; at: number }[] = [];
+    private maneuvers: Maneuver[] = [];
+    private streets: StreetNames | null = null;
     private progress = 0;
 
     private vehicle: Vehicle = 'car';
@@ -78,6 +88,25 @@ export class Navigator
         const costs = routeCosts(this.passability, this.vehicle, t.costs, t.fallbackCost, t.edgePenalty);
 
         return new RouteField(this.passability.width, this.passability.height, costs);
+    }
+
+    //  Straßennamen für die Ansagen („rechts · Goliathstraße“)
+    setStreetNames (streets: StreetNames)
+    {
+        this.streets = streets;
+    }
+
+    //  Name ein paar Tiles hinter Pfad-Index i (dort, wo man nach dem Abbiegen ist)
+    private streetAfter (i: number): string
+    {
+        if (!this.streets || !this.path.length)
+        {
+            return '';
+        }
+
+        const p = this.path[Math.min(this.path.length - 1, i + 4)];
+
+        return this.streets.at(p.x, p.y);
     }
 
     //  null = zurück zum automatischen Ziel
@@ -165,17 +194,17 @@ export class Navigator
 
     //  Knicke des geglätteten Wegs; nahe, gleichsinnige Knicke werden zu einem Manöver zusammengefasst,
     //  kleine Schlenker (unter straightDeg) fallen weg.
-    private buildManeuvers (): { turn: Turn; at: number }[]
+    private buildManeuvers (): Maneuver[]
     {
         const t = this.tuning;
         const idx = simplify(this.path, t.simplifyTiles);
-        const out: { turn: Turn; at: number }[] = [];
-        let group: { angle: number; at: number; last: number } | null = null;
+        const out: Maneuver[] = [];
+        let group: { angle: number; at: number; last: number; lastIdx: number } | null = null;
 
         const flush = () => {
             if (group && Math.abs(group.angle) * 180 / Math.PI >= t.straightDeg)
             {
-                out.push({ turn: classify(group.angle, t), at: group.at });
+                out.push({ turn: classify(group.angle, t), at: group.at, street: this.streetAfter(group.lastIdx) });
             }
 
             group = null;
@@ -193,11 +222,12 @@ export class Navigator
             {
                 group.angle += angle;
                 group.last = at;
+                group.lastIdx = idx[k];
                 continue;
             }
 
             flush();
-            group = { angle, at, last: at };
+            group = { angle, at, last: at, lastIdx: idx[k] };
         }
 
         flush();
@@ -212,9 +242,11 @@ export class Navigator
         const here = this.cum[i];
         const remainingMeters = (this.cum[this.cum.length - 1] - here) * mPerTile;
 
+        const currentStreet = this.streetAfter(i - 4);
+
         if (remainingMeters <= t.arriveMeters)
         {
-            return { turn: 'arrive', meters: 0, remainingMeters };
+            return { turn: 'arrive', meters: 0, remainingMeters, street: '' };
         }
 
         //  Fährt das Auto gegen die Routenrichtung?
@@ -223,14 +255,14 @@ export class Navigator
 
         if (ahead !== this.path[i] && Math.abs(wrap(wayAngle - heading)) > t.wrongWayDeg * Math.PI / 180)
         {
-            return { turn: 'uturn', meters: 0, remainingMeters };
+            return { turn: 'uturn', meters: 0, remainingMeters, street: currentStreet };
         }
 
         const next = this.maneuvers.find((m) => m.at > here + 0.3);
 
         return next
-            ? { turn: next.turn, meters: (next.at - here) * mPerTile, remainingMeters }
-            : { turn: 'straight', meters: remainingMeters, remainingMeters };
+            ? { turn: next.turn, meters: (next.at - here) * mPerTile, remainingMeters, street: next.street }
+            : { turn: 'straight', meters: remainingMeters, remainingMeters, street: currentStreet };
     }
 }
 

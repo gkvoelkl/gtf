@@ -29,6 +29,7 @@ export class BootScene extends Scene
         this.load.setPath('maps');
         this.load.tilemapTiledJSON('altstadt', 'altstadt.json');
         this.load.image('tiles-altstadt', 'tiles-altstadt.png');
+        this.load.json('strassen', 'altstadt-strassen.json');
 
         //  Luftbild und Übersichtsbild braucht nur der Betrachter (spart Texturspeicher im Spiel)
         if (VIEWER_MODE)
