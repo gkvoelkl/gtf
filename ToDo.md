@@ -133,6 +133,8 @@ Reihenfolge: Meilenstein für Meilenstein – der nächste startet erst nach Fre
 - [ ] Max. 2 aktive Bestellungen
 - [ ] Sprechblasen-Gags für Rico & Rosa, Bosse, Polizei-Funk (Sprüche aus §4 und §11)
 - [ ] `MenuScene`
+- [ ] Option Steuerung: „Bildschirm“ (Standard, bevorzugt) oder „Klassisch“ (↑ Gas, ↓ Bremse/Rückwärts,
+  ←/→ lenken relativ zum Auto) – für Tastatur und Joystick; Wahl in `localStorage` (mit try/catch)
 - [ ] Highscore in `localStorage` (mit try/catch)
 - [ ] ★★★★ Hubschrauber mit Suchkegel (Pilot isst Donut)
 - [ ] ★★★★★ Polizei sperrt Altstadt-Ausgänge
