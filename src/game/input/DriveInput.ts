@@ -1,7 +1,7 @@
 import type { Car, DriveCommand } from '../vehicles/Car';
 import type { VirtualJoystick } from './VirtualJoystick';
 
-//  Führt Tastatur (WASD/Pfeile: Gas, Bremse, Lenken) und Touch-Joystick (Richtung + Gas)
+//  Führt Tastatur (WASD/Pfeile: Fahrtrichtung auf dem Bildschirm) und Touch-Joystick (Richtung + Gas)
 //  zu einem Fahrbefehl zusammen. Der Joystick hat Vorrang, solange er gehalten wird.
 export class DriveInput
 {
@@ -35,11 +35,14 @@ export class DriveInput
             return { throttle: 0, steer: 0 };
         }
 
+        //  Bildschirm-bezogen wie der Joystick: ← fährt nach links, ↓ nach unten – egal, wohin das Auto
+        //  gerade zeigt. Zwei Tasten ergeben die Diagonale; keine Taste = ausrollen.
         const axis = (neg: boolean, pos: boolean) => (pos ? 1 : 0) - (neg ? 1 : 0);
+        const dx = axis(k.left.isDown || k.a.isDown, k.right.isDown || k.d.isDown);
+        const dy = axis(k.up.isDown || k.w.isDown, k.down.isDown || k.s.isDown);
 
-        return {
-            throttle: axis(k.down.isDown || k.s.isDown, k.up.isDown || k.w.isDown),
-            steer: axis(k.left.isDown || k.a.isDown, k.right.isDown || k.d.isDown)
-        };
+        return dx !== 0 || dy !== 0
+            ? car.commandToward(Math.atan2(dy, dx), 1)
+            : { throttle: 0, steer: 0 };
     }
 }

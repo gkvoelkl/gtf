@@ -63,7 +63,7 @@ Reihenfolge: Meilenstein für Meilenstein – der nächste startet erst nach Fre
   Tempo-Faktor je Untergrund (Gasse 55 %, Gras 70 %, Fußweg 80 %, Platz 85 %), kleineres Auto (13 × 7 px)
 - [x] Kamera folgt dem Spieler (Vorausschau in Fahrtrichtung, zoomt bei Tempo etwas heraus)
 - [x] Touch: schwebender Joystick links – Richtung zeigen = dorthin fahren, Auslenkung = Gas (§8)
-- [x] Desktop: WASD / Pfeiltasten (Gas, Bremse/Rückwärts, Lenken) (§8)
+- [x] Desktop: WASD / Pfeiltasten, bildschirmbezogen wie der Joystick (← = nach links fahren, ↓ = nach unten) (§8)
 - [x] Performance-Check Desktop: 60 FPS, JS-Heap ≈ 190 MB
 - [ ] Performance-Check: 60 FPS auf Mittelklasse-Handy (FPS-Anzeige oben rechts)
 - [ ] Fahrgefühl auf dem Handy abnehmen (Werte in `balance.json` → `player`, `camera`, `touch`)
