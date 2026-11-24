@@ -316,7 +316,7 @@ MARKERS = [
     ("boss", "veganer_boss", "Versteck Veganer-Boss", 49.02200, 12.10345, "car", "Wöhrd-Inseln"),
     ("carwash", "waschanlage", "Waschanlage", 49.01780, 12.10390, "car", "Tarnung: Fahndung −2"),
     ("police_station", "polizei", "Polizeiwache", 49.01870, 12.10230, "car", "Spawn Streifenwagen"),
-    ("spawn_player", "start", "Start Rico & Rosa", 49.01830, 12.09560, "car", "Neupfarrplatz"),
+    ("spawn_player", "start", "Start Rico & Rosa", 49.01937, 12.09739, "car", "Domplatz, vor dem Dom"),
     ("spawn_police", "police_1", "Streife 1", 49.01860, 12.10260, "car", ""),
     ("spawn_police", "police_2", "Streife 2", 49.01450, 12.09940, "car", ""),
     ("spawn_police", "police_3", "Streife 3", 49.01890, 12.08850, "car", ""),

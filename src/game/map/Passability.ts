@@ -16,6 +16,9 @@ export class Passability
     readonly tileSize: number;
 
     private grids: Record<Vehicle, Uint8Array>;
+    //  Untergrund je Tile (Index in kindNames, 0 = leer) – z. B. für Tempo-Grenzen auf Pflaster/Gras
+    private kinds: Uint8Array;
+    private kindNames: string[] = [''];
 
     constructor (map: Phaser.Tilemaps.Tilemap)
     {
@@ -25,20 +28,29 @@ export class Passability
 
         const cells = this.width * this.height;
         this.grids = { car: new Uint8Array(cells), scooter: new Uint8Array(cells), police: new Uint8Array(cells) };
+        this.kinds = new Uint8Array(cells);
 
-        //  Bitmaske je Tile-Index (Bit 0 car, 1 scooter, 2 police), einmal aus dem Tileset gelesen
-        const flagsByIndex = new Map<number, number>();
-        const flagsOf = (index: number): number => {
-            let flags = flagsByIndex.get(index);
+        //  Je Tile-Index einmal aus dem Tileset gelesen: Bitmaske (Bit 0 car, 1 scooter, 2 police) + Untergrund
+        const infoByIndex = new Map<number, { flags: number; kind: number }>();
+        const infoOf = (index: number) => {
+            let info = infoByIndex.get(index);
 
-            if (flags === undefined)
+            if (info === undefined)
             {
                 const props = (map.tilesets[0]?.getTileProperties(index) ?? {}) as Record<string, unknown>;
-                flags = VEHICLES.reduce((acc, v, bit) => acc | (props[v] ? 1 << bit : 0), 0);
-                flagsByIndex.set(index, flags);
+                const name = String(props.kind ?? '');
+                let kind = this.kindNames.indexOf(name);
+
+                if (kind === -1)
+                {
+                    kind = this.kindNames.push(name) - 1;
+                }
+
+                info = { flags: VEHICLES.reduce((acc, v, bit) => acc | (props[v] ? 1 << bit : 0), 0), kind };
+                infoByIndex.set(index, info);
             }
 
-            return flags;
+            return info;
         };
 
         const layers = LAYER_ORDER
@@ -49,7 +61,7 @@ export class Passability
         {
             for (let x = 0; x < this.width; x++)
             {
-                let flags = 0;
+                let info = { flags: 0, kind: 0 };
 
                 for (const data of layers)
                 {
@@ -57,15 +69,30 @@ export class Passability
 
                     if (tile && tile.index > 0)
                     {
-                        flags = flagsOf(tile.index);
+                        info = infoOf(tile.index);
                         break;
                     }
                 }
 
                 const i = y * this.width + x;
-                VEHICLES.forEach((v, bit) => { this.grids[v][i] = (flags >> bit) & 1; });
+                VEHICLES.forEach((v, bit) => { this.grids[v][i] = (info.flags >> bit) & 1; });
+                this.kinds[i] = info.kind;
             }
         }
+    }
+
+    //  Untergrund (Tile-Eigenschaft `kind`) an einer Weltposition, '' außerhalb der Karte
+    kindAtWorld (x: number, y: number): string
+    {
+        const tx = Math.floor(x / this.tileSize);
+        const ty = Math.floor(y / this.tileSize);
+
+        if (tx < 0 || ty < 0 || tx >= this.width || ty >= this.height)
+        {
+            return '';
+        }
+
+        return this.kindNames[this.kinds[ty * this.width + tx]];
     }
 
     isPassable (vehicle: Vehicle, tx: number, ty: number): boolean

@@ -30,8 +30,8 @@ Credits stehen. OpenStreetMap-Daten werden nicht verwendet.
   Stadtamhof im Norden, Ostentor/Ostenviertel bis zur Nibelungenbrücke im Osten, das **Westenviertel**
   bis zum Westrand Richtung Prüfening sowie im Süden Hauptbahnhof/Arcaden, **Kumpfmühl**, die
   **Universität**, die **Autobahn A3** und das **Jahnstadion**.
-- Maßstabstreu, nicht gestaucht: Bei `maxSpeed` 220 px/s fährt man rund 13 Tiles (≈ 70 m) pro Sekunde,
-  vom Neupfarrplatz zum Jahnstadion (≈ 3,5 km Luftlinie) also deutlich unter 90 Sekunden.
+- Maßstabstreu, nicht gestaucht: Bei `maxSpeed` 170 px/s fährt man rund 10 Tiles (≈ 53 m) pro Sekunde,
+  vom Dom zum Jahnstadion (≈ 3,5 km Luftlinie) also in gut einer Minute.
 - **Der Ursprung hat sich verschoben:** Der alte Altstadt-Ausschnitt (E 725680 / N 5434880) liegt jetzt
   bei Tile x + 400, y + 0. Feste Orte stehen im Skript deshalb in UTM bzw. lat/lon, nicht in Tiles.
 
@@ -117,7 +117,7 @@ anfahren kann.
 | Versteck Mama Taco | Westenviertel, Prüfeninger Straße am Westrand Richtung Prüfening | |
 | Versteck Veganer-Boss | Unterer Wöhrd | |
 | Waschanlage | Ostrand bei Fahrbeckgasse | |
-| Spawnpunkte | Spieler am Neupfarrplatz, 4 Streifen (Polizeiwache, Ernst-Reuter-Platz, Jakobstraße, Galgenbergstraße/Uni) | |
+| Spawnpunkte | Spieler auf dem Domplatz vor der Westfassade des Doms (breite Fläche zum Anfahren), 4 Streifen (Polizeiwache, Ernst-Reuter-Platz, Jakobstraße, Galgenbergstraße/Uni) | |
 
 Die Position der echten Polizeiwache am Minoritenweg ist nur eine Annäherung. Sie dient als Gag für
 Donau-Donuts.

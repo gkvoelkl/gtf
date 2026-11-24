@@ -57,7 +57,10 @@ Reihenfolge: Meilenstein für Meilenstein – der nächste startet erst nach Fre
 - [x] Szenen-Grundgerüst: `BootScene`, `GameScene`, `UIScene` (Overlay); Karten-Betrachter weiter über `?viewer` (§2)
 - [x] Freigegebene Karte laden, Kollision über Befahrbarkeits-Raster (`Passability`, Tile-Eigenschaft `car`)
 - [x] Spielerauto (Klapperkiste) mit Arcade-Fahrphysik (Werte aus `balance.json` → `player`)
-- [x] Kollision mit Gebäuden, Wasser, Gassen, Gleisen; Entlanggleiten an Wänden
+- [x] Kollision mit Gebäuden, Wasser, Gleisen; Entlanggleiten an Wänden
+- [x] Review-Wünsche: Gassen fürs Auto befahrbar (Polizei nicht), Zoom träger, Kamera näher
+- [x] Fahrgefühl überarbeitet: Start auf dem Domplatz, Ecken-Umrutschen, weiche Lenkung, Tempo 170 statt 220,
+  Tempo-Faktor je Untergrund (Gasse 55 %, Gras 70 %, Fußweg 80 %, Platz 85 %), kleineres Auto (13 × 7 px)
 - [x] Kamera folgt dem Spieler (Vorausschau in Fahrtrichtung, zoomt bei Tempo etwas heraus)
 - [x] Touch: schwebender Joystick links – Richtung zeigen = dorthin fahren, Auslenkung = Gas (§8)
 - [x] Desktop: WASD / Pfeiltasten (Gas, Bremse/Rückwärts, Lenken) (§8)
