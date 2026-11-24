@@ -1,0 +1,66 @@
+import { food } from '../data/gameData';
+import type { Order } from '../systems/OrderSystem';
+import { UI_PANEL, UI_PINK, uiText } from './style';
+
+const WIDTH = 210;
+const SHOW_MS = 4500;
+
+//  Handy-Popup bei neuer Bestellung: gleitet von rechts herein, verschwindet nach ein paar Sekunden
+//  oder beim Antippen.
+export class PhonePopup
+{
+    readonly container: Phaser.GameObjects.Container;
+
+    private body: Phaser.GameObjects.Text;
+    private bg: Phaser.GameObjects.Rectangle;
+    private hideTimer?: Phaser.Time.TimerEvent;
+    private shownX = 0;
+
+    constructor (private scene: Phaser.Scene)
+    {
+        this.bg = scene.add.rectangle(0, 0, WIDTH, 100, UI_PANEL, 0.95).setOrigin(0).setStrokeStyle(3, 0xffffff, 0.9);
+        const header = scene.add.text(10, 8, '📱 Neue Bestellung', uiText(12, UI_PINK, true));
+        this.body = scene.add.text(10, 28, '', { ...uiText(13), wordWrap: { width: WIDTH - 20 } });
+
+        this.container = scene.add.container(0, 0, [this.bg, header, this.body]).setDepth(60).setVisible(false);
+        this.bg.setInteractive().on('pointerdown', (_p: unknown, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
+            e.stopPropagation();
+            this.hide();
+        });
+    }
+
+    //  Rechte Kante, an der das Popup im sichtbaren Zustand sitzt
+    place (right: number, top: number)
+    {
+        this.shownX = right - WIDTH;
+        this.container.setY(top);
+
+        if (!this.hideTimer)
+        {
+            this.container.setX(right + 10);
+        }
+    }
+
+    show (order: Order)
+    {
+        const items = order.items.map((i) => `${i.count}× ${food(i.type).icon} ${food(i.type).label}`).join(', ');
+        this.body.setText(`${order.boss.name}: „${order.line}“\n${items} · ${order.timeLimitSec} Sekunden`);
+        this.bg.height = this.body.y + this.body.height + 10;
+
+        this.hideTimer?.remove();
+        this.scene.tweens.killTweensOf(this.container);
+        this.container.setVisible(true).setX(this.shownX + WIDTH + 20);
+        this.scene.tweens.add({ targets: this.container, x: this.shownX, duration: 250, ease: 'Back.Out' });
+        this.hideTimer = this.scene.time.delayedCall(SHOW_MS, () => this.hide());
+    }
+
+    hide ()
+    {
+        this.hideTimer?.remove();
+        this.hideTimer = undefined;
+        this.scene.tweens.add({
+            targets: this.container, x: this.shownX + WIDTH + 20, duration: 200, ease: 'Quad.In',
+            onComplete: () => this.container.setVisible(false)
+        });
+    }
+}

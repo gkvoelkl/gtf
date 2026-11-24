@@ -1,0 +1,18 @@
+[
+  { "id": "mcdonaus", "name": "McDonau's", "items": ["burger", "fries"], "enabled": true,
+    "note": "Standard, schneller Überfall" },
+  { "id": "porta_pizzetoria", "name": "Porta Pizzetoria", "items": ["pizza"], "enabled": true,
+    "note": "Nahe Römertor" },
+  { "id": "dom_doener", "name": "Dom-Döner", "items": ["doener"], "enabled": true,
+    "note": "Viel Beute, aber Touristen-Gedränge" },
+  { "id": "burger_kaiser", "name": "Burger Kaiser", "items": ["burger"], "enabled": false,
+    "note": "Kassierer wirft mit Gurken (Meilenstein 4)" },
+  { "id": "russige_wurstkuchl", "name": "Die Rußige Wurstkuchl", "items": ["wurst"], "enabled": false,
+    "note": "Legendärer Senf (Meilenstein 4)" },
+  { "id": "salatwerk_woehrd", "name": "Salatwerk Wöhrd", "items": ["salad", "bowl"], "enabled": false,
+    "note": "Einziger Laden für den Veganer-Boss (Meilenstein 4)" },
+  { "id": "donau_donuts", "name": "Donau-Donuts", "items": ["donut"], "enabled": false,
+    "note": "Überfall = sofort ★★★ (Meilenstein 4)" },
+  { "id": "eis_eis_bruecke", "name": "Eis-Eis-Brücke", "items": ["ice"], "enabled": false,
+    "note": "Schmilzt doppelt so schnell (Meilenstein 4)" }
+]

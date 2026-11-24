@@ -3,7 +3,7 @@
 Abgeleitet aus `GAME_DESIGN.md`. Abschnittsverweise (§) beziehen sich auf das Design-Dokument.
 Reihenfolge: Meilenstein für Meilenstein – der nächste startet erst nach Freigabe des vorherigen.
 
-**Stand (23.11.2026):** Meilenstein 0 freigegeben · Meilenstein 1 umgesetzt, Review auf dem Handy offen · Meilenstein 2 startet nach Freigabe von Meilenstein 1.
+**Stand (24.11.2026):** Meilenstein 0 und 1 freigegeben · Meilenstein 2 umgesetzt, Review offen · Meilenstein 3 startet nach Freigabe von Meilenstein 2.
 
 ---
 
@@ -65,34 +65,36 @@ Reihenfolge: Meilenstein für Meilenstein – der nächste startet erst nach Fre
 - [x] Touch: schwebender Joystick links – Richtung zeigen = dorthin fahren, Auslenkung = Gas (§8)
 - [x] Desktop: WASD / Pfeiltasten, bildschirmbezogen wie der Joystick (← = nach links fahren, ↓ = nach unten) (§8)
 - [x] Performance-Check Desktop: 60 FPS, JS-Heap ≈ 190 MB
-- [ ] Performance-Check: 60 FPS auf Mittelklasse-Handy (FPS-Anzeige oben rechts)
-- [ ] Fahrgefühl auf dem Handy abnehmen (Werte in `balance.json` → `player`, `camera`, `touch`)
+- [x] Performance-Check auf dem Handy / Fahrgefühl abgenommen (Meilenstein 1 freigegeben)
 - **Fertig, wenn:** man auf dem Handy flüssig durch die Karte fahren kann.
 
 ---
 
 ## Meilenstein 2 – Der Loop (§3, §7.1, §7.2, §9)
-- [ ] `src/data/bosses.json` und Laden-Konfig in `src/data/`
-- [ ] 3 Lokale: McDonau's, Porta Pizzetoria, Dom-Döner
-- [ ] `RobberySystem`:
-  - [ ] Auslöser: Speed < Schwelle in der Überfall-Zone
-  - [ ] Balken füllt sich stufenweise (`secondsPerPortion`, `maxPortions`)
-  - [ ] Wegfahren beendet Überfall, Beute bleibt
-  - [ ] Laden-Cooldown mit Schild „Bin gleich zurück“
-  - [ ] Hook für Fahndungsanstieg pro Stufe (für Meilenstein 3)
-- [ ] 2 Bosse mit Verstecken: Don Fettucini (Stadtamhof, nur Pizza, ungeduldig), Mama Taco (Westenviertel/Prüfening, Tacos/Burger, hohes Trinkgeld)
-- [ ] `OrderSystem`:
-  - [ ] Bestellung `{ bossId, items: [{type, count}], timeLimitSec }`
-  - [ ] Zeitlimit nach Boss und Entfernung
-  - [ ] Anfangs 1 aktive Bestellung (später max. 2)
-  - [ ] Lieferung, Abrechnung (pünktlich → Geld + Respekt; zu spät → Strike)
-  - [ ] 3 Strikes = Game Over
-- [ ] `UIScene` (HUD-Overlay):
-  - [ ] Oben links: Geld, Strikes (3 wütende Smileys)
-  - [ ] Oben Mitte: aktive Bestellung (Boss-Porträt, Items mit Häkchen, Countdown)
-  - [ ] Handy-Popup für neue Bestellungen
-  - [ ] Richtungspfeil zum Ziel
-- [ ] `GameOverScene`
+- [x] `src/data/bosses.json`, `shops.json` (alle Lokale aus §6, aktiv per `enabled`), `foods.json`
+- [x] 3 Lokale: McDonau's, Porta Pizzetoria, Dom-Döner
+- [x] `RobberySystem`:
+  - [x] Auslöser: Speed < Schwelle (`robbery.stopSpeed`) in der Überfall-Zone (`zoneRadiusPx`)
+  - [x] Balken füllt sich stufenweise (`secondsPerPortion`, `maxPortions`); Beute = was der Bestellung fehlt
+  - [x] Wegfahren beendet Überfall, Beute bleibt; Kofferraum begrenzt (`player.capacity`)
+  - [x] Laden-Cooldown mit Schild „Bin gleich zurück“
+  - [x] Hook für Fahndungsanstieg pro Stufe: Ereignis `robbery-portion` mit `wantedPerPortion` (für Meilenstein 3)
+- [x] 2 Bosse mit Verstecken: Don Fettucini (Stadtamhof, nur Pizza, ungeduldig), Mama Taco (Westenviertel, Tacos/Burger, +50 % Trinkgeld; Tacos erst mit Taco Taxis in Meilenstein 4)
+- [x] `OrderSystem`:
+  - [x] Bestellung `{ boss, items: [{type, count}], timeLimitSec }`
+  - [x] Zeitlimit nach Boss (`timeFactor`) und geschätzter Strecke (Auto → Lokale → Versteck)
+  - [x] 1 aktive Bestellung (später max. 2)
+  - [x] Lieferung: am Versteck anhalten; Abrechnung (pünktlich → Geld + Respekt; zu spät → Strike)
+  - [x] 3 Strikes = Game Over
+- [x] `UIScene` (HUD-Overlay):
+  - [x] Oben links: Geld, Strikes (3 Smileys, 😡 je Strike), Kofferraum
+  - [x] Oben Mitte: aktive Bestellung (Boss-Porträt, Items mit Häkchen, Countdown)
+  - [x] Handy-Popup für neue Bestellungen (Boss-Spruch, Essen, Zeitlimit)
+  - [x] Richtungspfeil zum Ziel (nächstes passendes Lokal bzw. Versteck) mit Entfernung
+  - [x] Meldungen: Überfall, Kassierer-Spruch, +1 Portion, Kofferraum voll, Lieferung, Strike
+- [x] `GameOverScene` (Bilanz, „Nochmal“)
+- [x] Spielschleife per Simulation geprüft (Überfall, Lieferung, verpasste Bestellungen bis Game Over)
+- [ ] Im Browser/auf dem Handy durchspielen und abnehmen
 - **Fertig, wenn:** eine komplette Runde Bestellen → Überfallen → Liefern spielbar ist.
 
 ---

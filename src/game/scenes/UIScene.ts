@@ -1,17 +1,43 @@
 import { Scene } from 'phaser';
 import balance from '../../data/balance.json';
+import { food, type FoodType, pick } from '../data/gameData';
 import { VirtualJoystick } from '../input/VirtualJoystick';
+import { type Order, ORDER_DONE, ORDER_FAILED, ORDER_INCOMPLETE, ORDER_NEW } from '../systems/OrderSystem';
+import { ROBBERY_END, ROBBERY_PORTION, ROBBERY_START, type RobberyEndReason, type ShopState } from '../systems/RobberySystem';
+import { OrderPanel } from '../ui/OrderPanel';
+import { PhonePopup } from '../ui/PhonePopup';
+import { uiText } from '../ui/style';
+import { TargetArrow } from '../ui/TargetArrow';
+import { Toasts } from '../ui/Toasts';
+import type { GameScene } from './GameScene';
 
 const ATTRIBUTION = 'Geobasisdaten: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de · CC BY 4.0 (Daten verändert)';
 
-//  HUD-Overlay über der GameScene (zoomt nicht mit). Meilenstein 1: Touch-Joystick, FPS, Quellenhinweis.
-//  Geld, Strikes, Bestellungen und Fahndung folgen in Meilenstein 2/3.
+//  Sprüche der Kassierer beim Überfall (§11) – harmloser Slapstick
+const CASHIER_LINES = [
+    'Möchten Sie den Überfall als Menü?',
+    'Mit Soße oder ohne Gnade?',
+    'Bitte nicht drängeln, jeder wird ausgeraubt!'
+];
+
+const MARGIN = 8;
+
+//  HUD-Overlay über der GameScene (zoomt nicht mit): Geld, Strikes, Kofferraum, aktive Bestellung,
+//  Handy-Popup, Richtungspfeil, Meldungen, Touch-Joystick, FPS, Quellenhinweis.
 export class UIScene extends Scene
 {
     joystick: VirtualJoystick;
 
+    private gameScene: GameScene;
+    private money: Phaser.GameObjects.Text;
+    private strikes: Phaser.GameObjects.Text;
+    private trunk: Phaser.GameObjects.Text;
     private fps: Phaser.GameObjects.Text;
     private credits: Phaser.GameObjects.Text;
+    private orderPanel: OrderPanel;
+    private phone: PhonePopup;
+    private arrow: TargetArrow;
+    private toasts: Toasts;
 
     constructor ()
     {
@@ -20,35 +46,103 @@ export class UIScene extends Scene
 
     create ()
     {
+        this.gameScene = this.scene.get('GameScene') as GameScene;
         this.joystick = new VirtualJoystick(this, { radius: balance.touch.joystickRadius, deadZone: balance.touch.deadZone });
+
+        const shadow = { stroke: '#000000', strokeThickness: 4 };
+        this.money = this.add.text(MARGIN, MARGIN, '', { ...uiText(18, '#7dff8a', true), ...shadow }).setDepth(50);
+        this.strikes = this.add.text(MARGIN, 0, '', uiText(18)).setDepth(50);
+        this.trunk = this.add.text(MARGIN, 0, '', { ...uiText(12), ...shadow }).setDepth(50);
+
+        this.arrow = new TargetArrow(this);
+        this.orderPanel = new OrderPanel(this);
+        this.phone = new PhonePopup(this);
+        this.toasts = new Toasts(this);
 
         const resolution = Math.min(window.devicePixelRatio || 1, 3);
         this.fps = this.add.text(0, 0, '', {
-            fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '12px', color: '#ffffff',
+            fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '11px', color: '#ffffff',
             backgroundColor: 'rgba(15,15,20,0.6)', padding: { x: 5, y: 2 }, resolution
-        }).setOrigin(1, 0);
+        }).setOrigin(1, 1);
         this.credits = this.add.text(0, 0, ATTRIBUTION, {
             fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '9px', color: '#ffffff',
             backgroundColor: 'rgba(15,15,20,0.5)', padding: { x: 4, y: 2 }, resolution
         }).setAlpha(0.8);
+
+        this.listen();
 
         this.scale.on('resize', this.layout, this);
         this.events.once('shutdown', () => this.scale.off('resize', this.layout, this));
         this.layout();
     }
 
-    update ()
+    update (time: number)
     {
+        const g = this.gameScene;
+
+        this.money.setText(`💰 ${g.state.money} €`);
+        this.strikes.setText(Array.from({ length: g.state.strikesToLose }, (_v, i) => (i < g.state.strikes ? '😡' : '😐')).join(''));
+
+        const loot = g.inventory.entries().map(([type, n]) => `${food(type).icon}×${n}`).join(' ');
+        this.trunk.setText(`Kofferraum ${g.inventory.total}/${g.inventory.capacity}${loot ? '  ' + loot : ''}`);
+
+        this.orderPanel.update(g.orders.order, g.inventory);
+        this.arrow.update(g.targetInfo(), time);
         this.fps.setText(`${Math.round(this.game.loop.actualFps)} FPS`);
+    }
+
+    //  Ereignisse der Spielsysteme -> Popup und Meldungen
+    private listen ()
+    {
+        const bus = this.gameScene.bus;
+
+        bus.on(ORDER_NEW, (order: Order) => this.phone.show(order));
+        bus.on(ORDER_DONE, (order: Order, reward: number, line: string) => {
+            this.toasts.show(`+${reward} € · Respekt +${balance.rewards.respectPerDelivery}`, '#7dff8a');
+            this.toasts.show(`${order.boss.name}: „${line}“`);
+        });
+        bus.on(ORDER_FAILED, (order: Order, line: string) => {
+            const s = this.gameScene.state;
+            this.toasts.show(`😡 Zu spät! Strike ${s.strikes}/${s.strikesToLose}`, '#ff4d4d');
+            this.toasts.show(`${order.boss.name}: „${line}“`);
+        });
+        bus.on(ORDER_INCOMPLETE, () => this.toasts.show('Da fehlt noch was! Erst die Beute holen.', '#ffd400'));
+        bus.on(ROBBERY_START, (shop: ShopState) => {
+            this.toasts.show(`Überfall auf ${shop.def.name}! Stehen bleiben …`, '#ffd400');
+            this.toasts.show(`Kasse: „${pick(CASHIER_LINES)}“`);
+        });
+        bus.on(ROBBERY_PORTION, (_shop: ShopState, type: FoodType) => this.toasts.show(`+1 ${food(type).icon}`, '#ffd400'));
+        bus.on(ROBBERY_END, (_shop: ShopState, portions: number, reason: RobberyEndReason) => {
+            if (reason === 'full')
+            {
+                this.toasts.show('Kofferraum voll!', '#ff9f1a');
+            }
+            else if (reason === 'left' && portions === 0)
+            {
+                this.toasts.show('Überfall abgebrochen – zu früh losgefahren.');
+            }
+        });
     }
 
     private layout ()
     {
         const { width, height } = this.scale;
-        const margin = 8;
 
-        this.fps.setPosition(width - margin, margin);
-        this.credits.setWordWrapWidth(width - margin * 2);
-        this.credits.setPosition(margin, height - this.credits.height - margin);
+        this.strikes.setPosition(MARGIN, this.money.y + this.money.height + 2);
+        this.trunk.setPosition(MARGIN, this.strikes.y + this.strikes.height + 2);
+
+        //  Bestellung oben mittig; auf schmalen Bildschirmen (Hochformat) unter der Geld-/Strike-Anzeige
+        const panelHalf = 115;
+        const leftBlock = 130;
+        const narrow = width / 2 - panelHalf < leftBlock;
+        const panelY = narrow ? this.trunk.y + this.trunk.height + 6 : MARGIN;
+        this.orderPanel.container.setPosition(width / 2, panelY);
+
+        this.phone.place(width - MARGIN, panelY + this.orderPanel.height + 8);
+        this.toasts.place(width / 2, panelY + this.orderPanel.height + 12);
+
+        this.credits.setWordWrapWidth(width - MARGIN * 2);
+        this.credits.setPosition(MARGIN, height - this.credits.height - MARGIN);
+        this.fps.setPosition(width - MARGIN, this.credits.y - 4);
     }
 }

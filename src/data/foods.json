@@ -1,0 +1,12 @@
+{
+  "pizza":  { "label": "Pizza",  "icon": "🍕" },
+  "burger": { "label": "Burger", "icon": "🍔" },
+  "fries":  { "label": "Pommes", "icon": "🍟" },
+  "doener": { "label": "Döner",  "icon": "🥙" },
+  "taco":   { "label": "Taco",   "icon": "🌮" },
+  "wurst":  { "label": "Würstl", "icon": "🌭" },
+  "salad":  { "label": "Salat",  "icon": "🥗" },
+  "bowl":   { "label": "Bowl",   "icon": "🥣" },
+  "donut":  { "label": "Donut",  "icon": "🍩" },
+  "ice":    { "label": "Eis",    "icon": "🍦" }
+}

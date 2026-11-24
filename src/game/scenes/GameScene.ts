@@ -1,10 +1,16 @@
-import { Math as PMath, Scene } from 'phaser';
+import { Events, Math as PMath, Scene } from 'phaser';
 import balance from '../../data/balance.json';
+import { BOSSES, food, SHOPS } from '../data/gameData';
 import { createPlaceholderTextures, PLAYER_CAR_BODY, TEX_PLAYER_CAR } from '../gfx/placeholders';
 import { DriveInput } from '../input/DriveInput';
 import { Passability } from '../map/Passability';
 import { readMarkers } from '../map/tiled';
+import { Inventory } from '../systems/Inventory';
+import { GAME_OVER, OrderSystem } from '../systems/OrderSystem';
+import { RobberySystem } from '../systems/RobberySystem';
+import { RunState } from '../systems/RunState';
 import { Car } from '../vehicles/Car';
+import { PoiView } from '../view/PoiView';
 import type { UIScene } from './UIScene';
 
 //  Längster berücksichtigter Frame; verhindert Sprünge durch Wände nach Tab-Wechsel oder Rucklern.
@@ -12,12 +18,36 @@ const MAX_FRAME_SEC = 1 / 30;
 //  Wie weit (Tiles) beim Start nach der freiesten Fahrtrichtung gesucht wird.
 const SPAWN_LOOK_TILES = 40;
 
-//  Meilenstein 1: fahrbarer Prototyp – Karte, Spielerauto, Kollision, Kamera, Steuerung.
+const SHOP_COLOR = 0xff3ea5;
+
+//  Was das HUD (UIScene) pro Frame über den Richtungspfeil wissen muss (Bildschirmkoordinaten).
+export interface TargetInfo
+{
+    carX: number;
+    carY: number;
+    targetX: number;
+    targetY: number;
+    meters: number;
+    kind: 'shop' | 'boss';
+}
+
+//  Spielszene: Karte, Spielerauto, Kamera; Überfälle und Bestellungen laufen in eigenen Systemen.
 export class GameScene extends Scene
 {
+    //  Ereignis-Bus der Systeme (Bestellung neu/geliefert/verpasst, Überfall …); die UIScene hört mit.
+    readonly bus = new Events.EventEmitter();
+
+    state: RunState;
+    inventory: Inventory;
+    orders: OrderSystem;
+    robbery: RobberySystem;
+
     private car: Car;
     private drive: DriveInput;
     private passability: Passability;
+    private metersPerPx = 5 / 16;
+    private shopViews = new Map<string, PoiView>();
+    private bossViews = new Map<string, PoiView>();
 
     constructor ()
     {
@@ -41,9 +71,18 @@ export class GameScene extends Scene
         }
 
         this.passability = new Passability(map);
+        const props = (map.properties ?? []) as { name: string; value: unknown }[];
+        const metersPerTile = Number(props.find((p) => p.name === 'metersPerTile')?.value ?? 5);
+        this.metersPerPx = metersPerTile / map.tileWidth;
+
+        const markers = readMarkers(map);
+
+        //  Die Szene wird bei „Nochmal“ neu gestartet, die Instanz bleibt: Ansichten zurücksetzen
+        this.shopViews = new Map();
+        this.bossViews = new Map();
 
         createPlaceholderTextures(this);
-        const spawn = readMarkers(map).find((m) => m.type === 'spawn_player');
+        const spawn = markers.find((m) => m.type === 'spawn_player');
         const { width: carW, height: carH } = PLAYER_CAR_BODY;
         const sprite = this.add.image(spawn?.x ?? map.widthInPixels / 2, spawn?.y ?? map.heightInPixels / 2, TEX_PLAYER_CAR)
             .setOrigin((carW / 2) / (carW + 1), (carH / 2) / (carH + 1))
@@ -51,6 +90,37 @@ export class GameScene extends Scene
         this.car = new Car(sprite, balance.player, this.passability);
         this.car.heading = this.openestHeading(sprite.x, sprite.y);
         sprite.setRotation(this.car.heading);
+
+        //  Systeme
+        this.state = new RunState(balance.orders.strikesToLose);
+        this.inventory = new Inventory(balance.player.capacity);
+        this.robbery = new RobberySystem(markers, SHOPS, balance.robbery, this.inventory, this.bus,
+            (type) => this.orders.missing(type));
+        this.orders = new OrderSystem(markers, BOSSES, this.robbery.shops, balance.orders, balance.rewards,
+            balance.delivery, this.metersPerPx, this.inventory, this.state, this.bus);
+
+        for (const shop of this.robbery.shops)
+        {
+            this.shopViews.set(shop.def.id, new PoiView(this, shop.x, shop.y, balance.robbery.zoneRadiusPx,
+                food(shop.def.items[0]).icon, shop.def.name, SHOP_COLOR));
+        }
+
+        for (const boss of BOSSES)
+        {
+            const marker = markers.find((m) => m.type === 'boss' && m.key === boss.id);
+
+            if (marker)
+            {
+                this.bossViews.set(boss.id, new PoiView(this, marker.x, marker.y, balance.delivery.zoneRadiusPx,
+                    '🚪', boss.name, parseInt(boss.color.slice(1), 16)));
+            }
+        }
+
+        this.bus.once(GAME_OVER, () => {
+            this.scene.pause();
+            this.scene.launch('GameOverScene', { state: this.state });
+        });
+        this.events.once('shutdown', () => this.bus.removeAllListeners());
 
         this.scene.launch('UIScene');
         this.drive = new DriveInput(this, () => (this.scene.get('UIScene') as UIScene | null)?.joystick);
@@ -61,12 +131,58 @@ export class GameScene extends Scene
         cam.startFollow(sprite, false, balance.camera.followLerp, balance.camera.followLerp);
     }
 
-    update (_time: number, delta: number)
+    update (time: number, delta: number)
     {
         const dt = Math.min(delta / 1000, MAX_FRAME_SEC);
+        const car = this.car;
 
-        this.car.update(this.drive.read(this.car), dt);
+        car.update(this.drive.read(car), dt);
+        this.robbery.update(car.x, car.y, car.speed, dt);
+        this.orders.update(car.x, car.y, car.speed, dt);
+        this.updateViews(time);
         this.updateCamera();
+    }
+
+    //  Richtungspfeil: Auto und Ziel in Bildschirmkoordinaten (null = kein Ziel)
+    targetInfo (): TargetInfo | null
+    {
+        const target = this.orders.target(this.car.x, this.car.y);
+
+        if (!target)
+        {
+            return null;
+        }
+
+        const view = this.cameras.main.worldView;
+        const zoom = this.cameras.main.zoom;
+
+        return {
+            carX: (this.car.x - view.x) * zoom,
+            carY: (this.car.y - view.y) * zoom,
+            targetX: (target.x - view.x) * zoom,
+            targetY: (target.y - view.y) * zoom,
+            meters: Math.hypot(target.x - this.car.x, target.y - this.car.y) * this.metersPerPx,
+            kind: target.kind
+        };
+    }
+
+    private updateViews (time: number)
+    {
+        const order = this.orders.order;
+        const target = this.orders.target(this.car.x, this.car.y);
+        const secPerPortion = balance.robbery.secondsPerPortion;
+
+        for (const shop of this.robbery.shops)
+        {
+            const view = this.shopViews.get(shop.def.id)!;
+            view.setProgress(shop.robbing
+                ? (shop.portions + shop.timer / secPerPortion) / balance.robbery.maxPortions
+                : null);
+            view.setSign(shop.cooldown > 0 ? `Bin gleich zurück · ${Math.ceil(shop.cooldown)} s` : null);
+            view.setHighlight(target?.kind === 'shop' && target.x === shop.x && target.y === shop.y, time);
+        }
+
+        this.bossViews.forEach((view, id) => view.setHighlight(order?.boss.id === id, time));
     }
 
     //  Startausrichtung: die der 8 Himmelsrichtungen mit der längsten freien Strecke.

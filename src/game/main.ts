@@ -1,11 +1,12 @@
 import { AUTO, Game, Scale } from 'phaser';
 import { BootScene } from './scenes/BootScene';
+import { GameOverScene } from './scenes/GameOverScene';
 import { GameScene } from './scenes/GameScene';
 import { MapViewerScene } from './scenes/MapViewerScene';
 import { MapViewerUIScene } from './scenes/MapViewerUIScene';
 import { UIScene } from './scenes/UIScene';
 
-//  Meilenstein 1: fahrbarer Prototyp. Der Karten-Betrachter bleibt über `?viewer` erreichbar.
+//  Meilenstein 2: Spielschleife Bestellen -> Überfallen -> Liefern. Karten-Betrachter über `?viewer`.
 const config: Phaser.Types.Core.GameConfig = {
     type: AUTO,
     title: 'Get the Food! Regensburg Edition',
@@ -24,6 +25,7 @@ const config: Phaser.Types.Core.GameConfig = {
         BootScene,
         GameScene,
         UIScene,
+        GameOverScene,
         MapViewerScene,
         MapViewerUIScene
     ]

@@ -1,0 +1,26 @@
+[
+  {
+    "id": "don_fettucini", "name": "Don Fettucini", "initials": "DF", "color": "#c0392b",
+    "wants": ["pizza"], "minItems": 2, "maxItems": 4,
+    "timeFactor": 0.75, "tipBonus": 0,
+    "orderLines": [
+      "Neunzig Sekunden. Keine Sekunde mehr. Und keine Ananas!",
+      "Ich warte nicht gern. Ich warte NIE.",
+      "Pizza. Sofort. Ich zähle mit."
+    ],
+    "thanksLines": ["Gerade noch. Glück gehabt.", "Hm. Akzeptabel."],
+    "angryLines": ["Zu spät! Die Familie ist enttäuscht.", "Ich habe Hunger und keine Geduld!"]
+  },
+  {
+    "id": "mama_taco", "name": "Mama Taco", "initials": "MT", "color": "#e67e22",
+    "wants": ["taco", "burger"], "minItems": 2, "maxItems": 3,
+    "timeFactor": 1.1, "tipBonus": 0.5,
+    "orderLines": [
+      "Lauwarm? Lauwarm ist für Feiglinge.",
+      "Mama hat Hunger, Schätzchen. Beeil dich.",
+      "Und vergiss die Servietten nicht!"
+    ],
+    "thanksLines": ["Braves Kind. Hier, Trinkgeld.", "Mmh! Mama ist zufrieden."],
+    "angryLines": ["So behandelt man doch keine Mama!", "Zu spät, Schätzchen. Mama ist sauer."]
+  }
+]

@@ -4,14 +4,22 @@
     "brakeDecel": 480, "coastDecel": 160, "reverseMaxSpeed": 70, "reverseAccel": 160,
     "fullSteerSpeed": 20, "pivotSteer": 0.5, "steerResponse": 16, "highSpeedSteerLoss": 0.1,
     "hitboxPx": 8, "cornerNudgePx": 6, "nudgeSpeed": 60,
-    "surfaceSpeed": { "alley": 0.55, "grass": 0.7, "footpath": 0.8, "plaza": 0.85 }
+    "surfaceSpeed": { "alley": 0.55, "grass": 0.7, "footpath": 0.8, "plaza": 0.85 },
+    "capacity": 8
   },
   "camera": { "viewTiles": 9, "speedZoomOut": 0.12, "zoomLerp": 0.008, "lookAheadSec": 0.45, "followLerp": 0.12 },
   "touch": { "joystickRadius": 56, "deadZone": 0.12 },
   "police": { "maxSpeed": 200, "catchSeconds": 2.0, "ketchupStunSec": 2.0 },
-  "robbery": { "secondsPerPortion": 1.5, "maxPortions": 4, "wantedPerPortion": 0.5, "shopCooldownSec": 45 },
+  "robbery": {
+    "secondsPerPortion": 1.5, "maxPortions": 4, "wantedPerPortion": 0.5, "shopCooldownSec": 45,
+    "zoneRadiusPx": 30, "stopSpeed": 18
+  },
+  "delivery": { "zoneRadiusPx": 30, "stopSpeed": 18 },
   "wanted": { "decayDelaySec": 6, "decayPerSec": 0.15, "disguiseReduction": 2 },
   "heat": { "coolPerSec": 1.2, "coldThreshold": 40, "iceMultiplier": 2 },
-  "orders": { "baseTimeSec": 90, "maxActive": 1, "strikesToLose": 3 },
-  "rewards": { "perPortion": 25, "coldMultiplier": 0.5, "mamaTacoTipBonus": 0.5 }
+  "orders": {
+    "baseTimeSec": 90, "refRouteMeters": 1500, "fixedShare": 0.5, "minTimeSec": 35,
+    "firstOrderDelaySec": 3, "nextOrderDelaySec": 5, "maxActive": 1, "strikesToLose": 3
+  },
+  "rewards": { "perPortion": 25, "coldMultiplier": 0.5, "respectPerDelivery": 1 }
 }
