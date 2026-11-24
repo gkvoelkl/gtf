@@ -5,8 +5,18 @@
     "fullSteerSpeed": 20, "pivotSteer": 0.5, "steerResponse": 16, "highSpeedSteerLoss": 0.1,
     "hitboxPx": 8, "cornerNudgePx": 6, "nudgeSpeed": 60,
     "surfaceSpeed": { "alley": 0.55, "grass": 0.7, "footpath": 0.8, "plaza": 0.85 },
+    "driftGrip": 3.0, "driftTurnBoost": 1.25, "driftDrag": 0.3, "gripRegain": 9, "driftBoostSec": 1.0, "driftMinSec": 0.4,
     "capacity": 8
   },
+  "scooter": {
+    "maxSpeed": 195, "accel": 320, "turnRate": 4.6, "brakeDecel": 560, "reverseMaxSpeed": 50,
+    "hitboxPx": 6, "capacity": 3,
+    "surfaceSpeed": { "alley": 0.85, "grass": 0.75, "footpath": 0.95, "plaza": 0.95 }
+  },
+  "garage": { "zoneRadiusPx": 30, "stopSpeed": 18 },
+  "ketchup": { "ammo": 3, "maxAmmo": 5, "regenSec": 15, "puddleRadiusPx": 12, "puddleSec": 10, "cooldownSec": 0.4,
+    "dropBehindPx": 10 },
+  "horn": { "radiusPx": 90, "cooldownSec": 3, "startleSec": 0.9 },
   "camera": { "viewTiles": 9, "speedZoomOut": 0.12, "zoomLerp": 0.008, "lookAheadSec": 0.45, "followLerp": 0.12,
     "carScreenY": 0.58, "carScreenYPortrait": 0.66 },
   "touch": { "joystickRadius": 56, "deadZone": 0.12 },
@@ -18,13 +28,22 @@
     "straightDeg": 40, "slightDeg": 65, "sharpDeg": 130, "wrongWayDeg": 120, "offRouteTiles": 3, "arriveMeters": 12
   },
   "hints": { "untilDeliveries": 3 },
-  "police": { "maxSpeed": 200, "catchSeconds": 2.0, "ketchupStunSec": 2.0 },
+  "police": {
+    "maxSpeed": 155, "catchSeconds": 2.0, "ketchupStunSec": 2.0,
+    "car": { "maxSpeed": 155, "accel": 200, "turnRate": 3.4, "hitboxPx": 8, "cornerNudgePx": 8 },
+    "carsPerStar": [0, 1, 3, 4], "aggressiveFromStars": 2, "aggressiveSpeedFactor": 1.12,
+    "roadblockFromStars": 3,
+    "sightRadiusPx": 260, "repathSec": 0.6, "lookAheadTiles": 4, "slowTurnDeg": 40,
+    "catchRadiusPx": 11, "catchDecayPerSec": 1, "catchTimePenaltySec": 20,
+    "stunSpinRate": 9, "bumpPush": 0.5, "bumpSpeedLoss": 2.5,
+    "spawnMinDistPx": 260, "fadeSec": 1, "unstickSec": 1.2, "reverseSec": 0.7, "searchRadiusTiles": 6
+  },
   "robbery": {
     "secondsPerPortion": 1.5, "maxPortions": 4, "wantedPerPortion": 0.5, "shopCooldownSec": 45,
     "zoneRadiusPx": 30, "stopSpeed": 18
   },
   "delivery": { "zoneRadiusPx": 30, "stopSpeed": 18 },
-  "wanted": { "decayDelaySec": 6, "decayPerSec": 0.15, "disguiseReduction": 2 },
+  "wanted": { "decayDelaySec": 6, "decayPerSec": 0.15, "disguiseReduction": 2, "maxStars": 3 },
   "heat": { "coolPerSec": 1.2, "coldThreshold": 40, "iceMultiplier": 2 },
   "orders": {
     "baseTimeSec": 90, "refRouteMeters": 1500, "fixedShare": 0.5, "minTimeSec": 45,

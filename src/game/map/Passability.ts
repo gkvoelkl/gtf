@@ -9,6 +9,9 @@ const VEHICLES: Vehicle[] = ['car', 'scooter', 'police'];
 //  Von oben nach unten: die erste belegte Ebene bestimmt die Befahrbarkeit.
 const LAYER_ORDER = ['bridges', 'buildings', 'ground', 'water'];
 
+//  Untergründe, die die Sicht der Polizei verdecken
+const SIGHT_BLOCKERS = new Set(['building_a', 'building_b', 'landmark']);
+
 export class Passability
 {
     readonly width: number;
@@ -19,6 +22,7 @@ export class Passability
     //  Untergrund je Tile (Index in kindNames, 0 = leer) – z. B. für Tempo-Grenzen auf Pflaster/Gras
     private kinds: Uint8Array;
     private kindNames: string[] = [''];
+    private blocked = new Set<number>();
 
     constructor (map: Phaser.Tilemaps.Tilemap)
     {
@@ -105,7 +109,7 @@ export class Passability
 
         for (let i = 0; i < grid.length; i++)
         {
-            out[i] = grid[i] ? byKind[this.kinds[i]] : 0;
+            out[i] = grid[i] && (vehicle === 'police' || !this.blocked.has(i)) ? byKind[this.kinds[i]] : 0;
         }
 
         return out;
@@ -118,7 +122,84 @@ export class Passability
             return false;
         }
 
-        return this.grids[vehicle][ty * this.width + tx] === 1;
+        const i = ty * this.width + tx;
+
+        return this.grids[vehicle][i] === 1 && (vehicle === 'police' || !this.blocked.has(i));
+    }
+
+    //  Zusätzlich gesperrte Tiles (Straßensperren der Polizei); gelten für Auto und Roller, nicht für die Polizei
+    setBlocked (tiles: number[], on: boolean)
+    {
+        tiles.forEach((i) => (on ? this.blocked.add(i) : this.blocked.delete(i)));
+    }
+
+    //  Sichtlinie (Tile-Raster): Gebäude verdecken, Wasser/Straßen/Plätze nicht
+    hasLineOfSight (x0: number, y0: number, x1: number, y1: number): boolean
+    {
+        const ts = this.tileSize;
+        const steps = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (ts / 2));
+
+        for (let s = 1; s < steps; s++)
+        {
+            const t = s / steps;
+            const tx = Math.floor((x0 + (x1 - x0) * t) / ts);
+            const ty = Math.floor((y0 + (y1 - y0) * t) / ts);
+            const kind = this.kindNames[this.kinds[ty * this.width + tx]] ?? '';
+
+            if (SIGHT_BLOCKERS.has(kind))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    //  Zusammenhängende Tile-Gruppen eines Untergrunds (z. B. Autobrücken für Straßensperren)
+    clusters (kind: string): number[][]
+    {
+        const k = this.kindNames.indexOf(kind);
+        const seen = new Uint8Array(this.kinds.length);
+        const out: number[][] = [];
+
+        if (k === -1)
+        {
+            return out;
+        }
+
+        for (let i = 0; i < this.kinds.length; i++)
+        {
+            if (this.kinds[i] !== k || seen[i])
+            {
+                continue;
+            }
+
+            const group: number[] = [];
+            const stack = [i];
+            seen[i] = 1;
+
+            while (stack.length)
+            {
+                const u = stack.pop()!;
+                group.push(u);
+                const ux = u % this.width;
+
+                for (const v of [u - 1, u + 1, u - this.width, u + this.width])
+                {
+                    const vx = v % this.width;
+
+                    if (v >= 0 && v < this.kinds.length && Math.abs(vx - ux) <= 1 && !seen[v] && this.kinds[v] === k)
+                    {
+                        seen[v] = 1;
+                        stack.push(v);
+                    }
+                }
+            }
+
+            out.push(group);
+        }
+
+        return out;
     }
 
     //  Ist ein achsenparalleles Rechteck (Weltpixel, Mittelpunkt + halbe Kantenlänge) irgendwo blockiert?

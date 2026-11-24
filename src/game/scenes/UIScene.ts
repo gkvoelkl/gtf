@@ -3,7 +3,11 @@ import balance from '../../data/balance.json';
 import { food, type FoodType, pick } from '../data/gameData';
 import { VirtualJoystick } from '../input/VirtualJoystick';
 import { type Order, ORDER_DONE, ORDER_FAILED, ORDER_INCOMPLETE, ORDER_NEW } from '../systems/OrderSystem';
+import { HORN, KETCHUP_EMPTY } from '../systems/GadgetSystem';
+import { POLICE_CAUGHT, POLICE_STUNNED, ROADBLOCKS_CHANGED } from '../systems/PoliceSystem';
 import { ROBBERY_END, ROBBERY_PORTION, ROBBERY_START, type RobberyEndReason, type ShopState } from '../systems/RobberySystem';
+import { WANTED_CHANGED } from '../systems/WantedSystem';
+import { ActionButtons } from '../ui/ActionButtons';
 import { NaviPanel } from '../ui/NaviPanel';
 import { OrderPanel } from '../ui/OrderPanel';
 import { PhonePopup } from '../ui/PhonePopup';
@@ -11,7 +15,8 @@ import { uiText } from '../ui/style';
 import { TargetArrow } from '../ui/TargetArrow';
 import { TargetPicker } from '../ui/TargetPicker';
 import { Toasts } from '../ui/Toasts';
-import type { GameScene } from './GameScene';
+import { WantedStars } from '../ui/WantedStars';
+import { GARAGE_REFUSED, type GameScene, VEHICLE_CHANGED } from './GameScene';
 
 const ATTRIBUTION = 'Geobasisdaten: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de · CC BY 4.0 (Daten verändert)';
 
@@ -22,6 +27,14 @@ const CASHIER_LINES = [
     'Bitte nicht drängeln, jeder wird ausgeraubt!'
 ];
 
+//  Polizei-Funk und Sprüche (§4, §11)
+const RADIO_LINES = [
+    'Funk: „Verdächtige riechen nach Pommes. Ich wiederhole: nach Pommes.“',
+    'Funk: „Pinkes Fahrzeug, Pizzakarton auf dem Dach. Alle Einheiten!“',
+    'Funk: „Zentrale, wir brauchen mehr Donuts. Und Verstärkung.“'
+];
+const HORN_LINES = ['HUUUP!', 'Rosa: „Aus dem Weg, wir haben Pizza!“', 'TÖRÖÖÖ!'];
+
 const MARGIN = 8;
 
 //  HUD-Overlay über der GameScene (zoomt nicht mit): Geld, Strikes, Kofferraum, aktive Bestellung,
@@ -29,6 +42,7 @@ const MARGIN = 8;
 export class UIScene extends Scene
 {
     joystick: VirtualJoystick;
+    actions: ActionButtons;
 
     private gameScene: GameScene;
     private money: Phaser.GameObjects.Text;
@@ -43,6 +57,8 @@ export class UIScene extends Scene
     private phone: PhonePopup;
     private arrow: TargetArrow;
     private toasts: Toasts;
+    private stars: WantedStars;
+    private vehicleTag: Phaser.GameObjects.Text;
     private uiScale = 1;
 
     constructor ()
@@ -72,6 +88,11 @@ export class UIScene extends Scene
         this.input.keyboard?.on('keydown-N', () => this.openPicker());
         this.phone = new PhonePopup(this);
         this.toasts = new Toasts(this);
+        this.actions = new ActionButtons(this);
+        this.stars = new WantedStars(this, balance.wanted.maxStars);
+        this.vehicleTag = this.add.text(0, 0, '', {
+            ...uiText(12, '#ffffff', true), backgroundColor: 'rgba(15,15,20,0.7)', padding: { x: 5, y: 2 }
+        }).setOrigin(1, 0).setDepth(55);
 
         const resolution = Math.min(window.devicePixelRatio || 1, 3);
         this.fps = this.add.text(0, 0, '', {
@@ -98,7 +119,11 @@ export class UIScene extends Scene
         this.strikes.setText(Array.from({ length: g.state.strikesToLose }, (_v, i) => (i < g.state.strikes ? '😡' : '😐')).join(''));
 
         const loot = g.inventory.entries().map(([type, n]) => `${food(type).icon}×${n}`).join(' ');
-        this.trunk.setText(`Kofferraum ${g.inventory.total}/${g.inventory.capacity}${loot ? '  ' + loot : ''}`);
+        const space = g.vehicle === 'scooter' ? 'Roller-Box' : 'Kofferraum';
+        this.trunk.setText(`${space} ${g.inventory.total}/${g.inventory.capacity}${loot ? '  ' + loot : ''}`);
+        this.stars.update(g.wanted.stars, g.wanted.fading, g.police.catchProgress, time);
+        this.actions.update(g.gadgets.ammo);
+        this.vehicleTag.setText(`${g.vehicle === 'scooter' ? '🛵 Roller' : '🚗 Klapperkiste'} · 🍅 ${g.gadgets.ammo}`);
 
         this.orderPanel.update(g.orders.order, g.inventory);
         this.navi.update(g.navigator.target, g.navigator.instruction, !!g.navigator.manual);
@@ -176,6 +201,35 @@ export class UIScene extends Scene
             this.toasts.show(`Kasse: „${pick(CASHIER_LINES)}“`);
         });
         bus.on(ROBBERY_PORTION, (_shop: ShopState, type: FoodType) => this.toasts.show(`+1 ${food(type).icon}`, '#ffd400'));
+        bus.on(WANTED_CHANGED, (stars: number) => {
+            if (stars > 0)
+            {
+                this.toasts.show(`${'★'.repeat(stars)} Fahndung!`, '#ffd400');
+            }
+
+            if (stars === 1)
+            {
+                this.toasts.show(pick(RADIO_LINES));
+            }
+        });
+        bus.on(POLICE_CAUGHT, () => {
+            this.toasts.show('🚔 Erwischt! Beute weg, Zeitstrafe.', '#ff4d4d');
+            this.toasts.show('Rico: „Ich hab nichts gesehen, die Pizza war schon kalt!“');
+        });
+        bus.on(POLICE_STUNNED, () => this.toasts.show('🍅 Streife schleudert im Ketchup!', '#ff7070'));
+        bus.on(KETCHUP_EMPTY, () => this.toasts.show('Kein Ketchup mehr – kommt gleich nach.', '#ff9f1a'));
+        bus.on(HORN, (count: number) => this.toasts.show(count ? `${pick(HORN_LINES)} Streife erschrickt!` : pick(HORN_LINES)));
+        bus.on(ROADBLOCKS_CHANGED, (on: boolean) => {
+            this.toasts.show(on ? '🚧 Straßensperren auf den Autobrücken!' : 'Straßensperren aufgehoben.', on ? '#ff9f1a' : '#ffffff');
+        });
+        bus.on(VEHICLE_CHANGED, (vehicle: string) => {
+            this.toasts.show(vehicle === 'scooter'
+                ? '🛵 Roller! Gassen, Steinerne Brücke und Stege frei – aber nur 3 Plätze.'
+                : '🚗 Zurück in der Klapperkiste.', '#7dd3ff');
+        });
+        bus.on(GARAGE_REFUSED, (loot: number, capacity: number) => {
+            this.toasts.show(`Zu viel Beute für den Roller (${loot}/${capacity}). Erst abliefern!`, '#ff9f1a');
+        });
         bus.on(ROBBERY_END, (_shop: ShopState, portions: number, reason: RobberyEndReason) => {
             if (reason === 'full')
             {
@@ -223,5 +277,10 @@ export class UIScene extends Scene
         this.credits.setWordWrapWidth(width - MARGIN * 2);
         this.credits.setPosition(MARGIN, height - this.credits.height - MARGIN);
         this.fps.setPosition(width - MARGIN, this.credits.y - 4);
+
+        //  Sterne oben rechts, darunter das Fahrzeug; Aktions-Knöpfe unten rechts über FPS/Quellenhinweis
+        this.stars.container.setPosition(width - MARGIN, MARGIN).setScale(s);
+        this.vehicleTag.setPosition(width - MARGIN, MARGIN + 46 * s).setScale(s);
+        this.actions.layout(width, height, s, height - this.fps.y + this.fps.height + 4);
     }
 }

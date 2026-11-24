@@ -53,6 +53,11 @@ export class Inventory
         }
     }
 
+    clear ()
+    {
+        this.counts.clear();
+    }
+
     entries (): [FoodType, number][]
     {
         return [...this.counts.entries()];

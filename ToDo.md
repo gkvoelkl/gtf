@@ -3,7 +3,7 @@
 Abgeleitet aus `GAME_DESIGN.md`. Abschnittsverweise (§) beziehen sich auf das Design-Dokument.
 Reihenfolge: Meilenstein für Meilenstein – der nächste startet erst nach Freigabe des vorherigen.
 
-**Stand (24.11.2026):** Meilenstein 0 und 1 freigegeben · Meilenstein 2 umgesetzt, Review offen · Meilenstein 3 startet nach Freigabe von Meilenstein 2.
+**Stand (24.11.2026):** Meilenstein 0–2 freigegeben · Meilenstein 3 umgesetzt, Review offen · Meilenstein 4 startet nach Freigabe von Meilenstein 3.
 
 ---
 
@@ -104,27 +104,33 @@ Reihenfolge: Meilenstein für Meilenstein – der nächste startet erst nach Fre
 - [x] Navi: Ziel automatisch (Bestellung) oder selbst wählen (Antippen / Taste N, Spiel pausiert),
   Ansagen links/rechts/geradeaus/wenden mit Entfernung, Neuberechnung beim Abkommen von der Route
   (`src/game/nav/`: `RouteField` = Distanzfeld per Dial-Algorithmus, `Navigator` = Route + Manöver)
-- [ ] Im Browser/auf dem Handy durchspielen und abnehmen
+- [x] Im Browser/auf dem Handy durchspielen und abnehmen (Meilenstein 2 freigegeben)
 - **Fertig, wenn:** eine komplette Runde Bestellen → Überfallen → Liefern spielbar ist.
 
 ---
 
 ## Meilenstein 3 – Polizei (§7.3, §7.4, §7.6, §9)
-- [ ] `WantedSystem` ★–★★★:
-  - [ ] ★ 1 Streifenwagen, ★★ 2–3 aggressiver, ★★★ Straßensperren an Brücken
-  - [ ] Fahndung sinkt, wenn man außer Sicht bleibt (`decayDelaySec`, `decayPerSec`)
-  - [ ] Fahndungssterne im HUD oben rechts
-- [ ] `PoliceAI`:
-  - [ ] A*-Pfadfindung auf dem Tile-Grid / Straßengraph
-  - [ ] Kein Zugang zu Altstadtgassen und Steinerner Brücke
-  - [ ] Ketchup-Stun (2 s, Schleudern)
-- [ ] Erwischt-Mechanik: Berührung X Sekunden (`catchSeconds`) → Beute weg, Fahndung 0, Zeitstrafe
-- [ ] Ketchup-Bomben (Rico wirft nach hinten) – Leertaste / 🍅-Button
-- [ ] Drift (Rosa) mit Speed-Boost danach – Shift / 💨-Button
-- [ ] Hupe – H / 📯-Button
-- [ ] Touch-Buttons rechts
-- [ ] Roller (schnell, wendig, wenig Stauraum, darf Gassen + Steinerne Brücke)
-- [ ] Garage für Fahrzeugwechsel
+- [x] `WantedSystem` ★–★★★ (`balance.wanted.maxStars` = 3; ★★★★/★★★★★ in Meilenstein 4):
+  - [x] Überfall-Portion → +`wantedPerPortion`; ★ 1 Streife, ★★ 3 schnellere (+12 %), ★★★ 4 + Straßensperren
+    auf allen Autobrücken (Eiserne, Wöhrd-, Nibelungenbrücke; für Auto und Roller gesperrt, Navi weicht aus)
+  - [x] Fahndung sinkt, wenn keine Streife freie Sicht hat (Sichtlinie, Häuser verdecken) – `decayDelaySec`, `decayPerSec`
+  - [x] Fahndungssterne im HUD oben rechts (blinken, wenn sie gleich sinken)
+- [x] `PoliceSystem` (Polizei-KI):
+  - [x] Wegsuche über das Polizei-Straßennetz zur zuletzt gesehenen Position (Distanzfeld, `RouteField`
+    mit frühem Abbruch, sobald alle Streifen erreicht sind; < 3 ms pro Frame)
+  - [x] Kein Zugang zu Gassen, Steinerner Brücke, Stegen – Streifen warten am Gasseneingang
+  - [x] Ketchup-Stun (2 s, Schleudern), Hupe: Streifen bremsen erschrocken; Festfahren -> zurücksetzen
+  - [x] Streifen rücken außerhalb des Bildes von Wache/Spawnpunkten nach; ziehen ab, wenn die Fahndung sinkt
+- [x] Erwischt-Mechanik: 2 s Berührung (`catchSeconds`, Balken unter den Sternen) → Beute weg, Fahndung 0,
+  20 s Zeitstrafe, Polizei zieht ab
+- [x] Ketchup-Bomben (Rico wirft nach hinten) – Leertaste / 🍅-Button; 3 Stück, max. 5, alle 15 s eine nach
+- [x] Drift (Rosa) – Shift / 💨-Button halten: rutscht, lenkt enger; danach 1 s Schub auf 130 %
+- [x] Hupe – H / 📯-Button
+- [x] Touch-Buttons rechts (nur auf Touch-Geräten)
+- [x] Roller (195 statt 170 px/s, wendiger, 3 Plätze, darf Gassen + Steinerne Brücke + Stege)
+- [x] Garage für Fahrzeugwechsel: Alter Kornmarkt und Arnulfsplatz (Marker-Typ `garage`), anhalten = wechseln
+- [x] Per Simulation geprüft: Polizei kommt und erwischt, Drift/Schub, Roller; im Browser: Überfall → ★★ → erwischt
+- [ ] Auf dem Handy durchspielen: Machen Verfolgungsjagden Spaß, kann man die Polizei abhängen?
 - **Fertig, wenn:** Verfolgungsjagden Spaß machen und man die Polizei abhängen kann.
 
 ---

@@ -1,16 +1,21 @@
 import { Events, Math as PMath, Scene } from 'phaser';
 import balance from '../../data/balance.json';
 import { BOSSES, food, SHOPS } from '../data/gameData';
-import { createPlaceholderTextures, PLAYER_CAR_BODY, TEX_PLAYER_CAR } from '../gfx/placeholders';
+import {
+    bodyOrigin, createPlaceholderTextures, PLAYER_CAR_BODY, SCOOTER_BODY, TEX_PLAYER_CAR, TEX_SCOOTER
+} from '../gfx/placeholders';
 import { DriveInput } from '../input/DriveInput';
-import { Passability } from '../map/Passability';
+import { Passability, type Vehicle } from '../map/Passability';
 import { readLabels, readMarkers } from '../map/tiled';
 import { type NavTarget, Navigator } from '../nav/Navigator';
 import { Inventory } from '../systems/Inventory';
 import { GAME_OVER, OrderSystem, shopTarget } from '../systems/OrderSystem';
-import { RobberySystem } from '../systems/RobberySystem';
+import { GadgetSystem } from '../systems/GadgetSystem';
+import { POLICE_CAUGHT, PoliceSystem, ROADBLOCKS_CHANGED } from '../systems/PoliceSystem';
+import { ROBBERY_PORTION, RobberySystem, type ShopState } from '../systems/RobberySystem';
 import { RunState } from '../systems/RunState';
-import { Car } from '../vehicles/Car';
+import { WantedSystem } from '../systems/WantedSystem';
+import { Car, type CarTuning } from '../vehicles/Car';
 import { PoiView } from '../view/PoiView';
 import { WorldLabels } from '../view/WorldLabels';
 import type { UIScene } from './UIScene';
@@ -21,6 +26,15 @@ const MAX_FRAME_SEC = 1 / 30;
 const SPAWN_LOOK_TILES = 40;
 
 const SHOP_COLOR = 0xff3ea5;
+const GARAGE_COLOR = 0x8a8a8a;
+
+export const VEHICLE_CHANGED = 'vehicle-changed';   // (vehicle)
+export const GARAGE_REFUSED = 'garage-refused';     // (loot, capacity) – zu viel Beute für den Roller
+
+//  Fahrwerte: Klapperkiste = balance.player; Roller und Streifenwagen überschreiben einzelne Werte
+const CAR_TUNING: CarTuning = balance.player;
+const SCOOTER_TUNING: CarTuning = { ...balance.player, ...balance.scooter };
+const POLICE_TUNING: CarTuning = { ...balance.player, ...balance.police.car };
 
 //  Was das HUD (UIScene) pro Frame über den Richtungspfeil wissen muss (Bildschirmkoordinaten).
 export interface TargetInfo
@@ -44,6 +58,9 @@ export class GameScene extends Scene
     orders: OrderSystem;
     robbery: RobberySystem;
     navigator: Navigator;
+    wanted: WantedSystem;
+    police: PoliceSystem;
+    gadgets: GadgetSystem;
 
     private car: Car;
     private drive: DriveInput;
@@ -52,6 +69,8 @@ export class GameScene extends Scene
     private shopViews = new Map<string, PoiView>();
     private bossViews = new Map<string, PoiView>();
     private labels: WorldLabels;
+    private garages: { x: number; y: number }[] = [];
+    private garageArmed = false;
 
     constructor ()
     {
@@ -88,13 +107,11 @@ export class GameScene extends Scene
 
         createPlaceholderTextures(this);
         const spawn = markers.find((m) => m.type === 'spawn_player');
-        const { width: carW, height: carH } = PLAYER_CAR_BODY;
         const sprite = this.add.image(spawn?.x ?? map.widthInPixels / 2, spawn?.y ?? map.heightInPixels / 2, TEX_PLAYER_CAR)
-            .setOrigin((carW / 2) / (carW + 1), (carH / 2) / (carH + 1))
-            .setDepth(10);
-        this.car = new Car(sprite, balance.player, this.passability);
-        this.car.heading = this.openestHeading(sprite.x, sprite.y);
-        sprite.setRotation(this.car.heading);
+            .setOrigin(...bodyOrigin(PLAYER_CAR_BODY))
+            .setDepth(11);
+        this.car = new Car(sprite, CAR_TUNING, this.passability);
+        this.car.setHeading(this.openestHeading(sprite.x, sprite.y));
 
         //  Systeme
         this.state = new RunState(balance.orders.strikesToLose);
@@ -105,6 +122,18 @@ export class GameScene extends Scene
             balance.delivery, this.metersPerPx, this.inventory, this.state, this.bus);
 
         this.navigator = new Navigator(this.passability, balance.navigation, this.metersPerPx);
+        this.wanted = new WantedSystem(balance.wanted, this.bus);
+        this.police = new PoliceSystem(this, this.passability, markers, balance.police, POLICE_TUNING,
+            balance.navigation, this.wanted, this.bus);
+        this.gadgets = new GadgetSystem(this, balance.ketchup, balance.horn, this.police, this.bus);
+
+        this.garages = markers.filter((m) => m.type === 'garage');
+        this.garageArmed = false;
+
+        for (const g of this.garages)
+        {
+            new PoiView(this, g.x, g.y, balance.garage.zoneRadiusPx, '🔧', 'Garage', GARAGE_COLOR);
+        }
 
         for (const shop of this.robbery.shops)
         {
@@ -123,6 +152,23 @@ export class GameScene extends Scene
             }
         }
 
+        //  Überfall -> Fahndung steigt, die Polizei weiß, wo
+        this.bus.on(ROBBERY_PORTION, (shop: ShopState, _type: unknown, wantedDelta: number) => {
+            this.wanted.add(wantedDelta);
+            this.police.reportAt(shop.x, shop.y);
+        });
+
+        //  Erwischt: Beute weg, Fahndung 0, Zeitstrafe, Polizei zieht ab
+        this.bus.on(POLICE_CAUGHT, () => {
+            this.inventory.clear();
+            this.wanted.clear();
+            this.orders.penalty(balance.police.catchTimePenaltySec);
+            this.police.standDown();
+        });
+
+        //  Straßensperren ändern, wohin das Navi fahren kann
+        this.bus.on(ROADBLOCKS_CHANGED, () => this.navigator.rebuild());
+
         this.bus.once(GAME_OVER, () => {
             this.scene.pause();
             this.scene.launch('GameOverScene', { state: this.state });
@@ -130,7 +176,11 @@ export class GameScene extends Scene
         this.events.once('shutdown', () => this.bus.removeAllListeners());
 
         this.scene.launch('UIScene');
-        this.drive = new DriveInput(this, () => (this.scene.get('UIScene') as UIScene | null)?.joystick);
+        this.drive = new DriveInput(this, () => {
+            const ui = this.scene.get('UIScene') as UIScene | null;
+
+            return { joystick: ui?.joystick, actions: ui?.actions?.state };
+        });
 
         const cam = this.cameras.main;
         cam.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
@@ -144,12 +194,73 @@ export class GameScene extends Scene
         const car = this.car;
 
         car.update(this.drive.read(car), dt);
+
+        const actions = this.drive.actions();
+
+        if (actions.ketchup)
+        {
+            this.gadgets.throwKetchup(car);
+        }
+
+        if (actions.horn)
+        {
+            this.gadgets.honk(car);
+        }
+
+        this.police.update(car, this.cameras.main.worldView, dt);
+        this.wanted.update(this.police.seen, dt);
+        this.gadgets.update(dt);
+        this.updateGarage();
         this.robbery.update(car.x, car.y, car.speed, dt);
         this.orders.update(car.x, car.y, car.speed, dt);
         this.updateNavigator();
         this.updateViews(time);
         this.updateCamera();
         this.labels.update(this.cameras.main);
+    }
+
+    get vehicle (): Vehicle
+    {
+        return this.car.vehicle;
+    }
+
+    //  Garage: anhalten in der Zone wechselt zwischen Klapperkiste und Roller (Roller: wenig Stauraum)
+    private updateGarage ()
+    {
+        const car = this.car;
+        const zone = balance.garage;
+        const inZone = this.garages.some((g) => Math.hypot(g.x - car.x, g.y - car.y) <= zone.zoneRadiusPx);
+
+        if (!inZone)
+        {
+            this.garageArmed = true;
+
+            return;
+        }
+
+        if (!this.garageArmed || Math.abs(car.speed) > zone.stopSpeed)
+        {
+            return;
+        }
+
+        this.garageArmed = false;
+        const toScooter = car.vehicle === 'car';
+        const capacity = toScooter ? balance.scooter.capacity : balance.player.capacity;
+
+        if (this.inventory.total > capacity)
+        {
+            this.bus.emit(GARAGE_REFUSED, this.inventory.total, capacity);
+
+            return;
+        }
+
+        const vehicle: Vehicle = toScooter ? 'scooter' : 'car';
+        car.setVehicle(vehicle, toScooter ? SCOOTER_TUNING : CAR_TUNING);
+        car.sprite.setTexture(toScooter ? TEX_SCOOTER : TEX_PLAYER_CAR)
+            .setOrigin(...bodyOrigin(toScooter ? SCOOTER_BODY : PLAYER_CAR_BODY));
+        this.inventory.capacity = capacity;
+        this.navigator.rebuild(vehicle);
+        this.bus.emit(VEHICLE_CHANGED, vehicle);
     }
 
     //  Ziele für die Navi-Auswahl: Lokale und Verstecke, für die aktive Bestellung wichtige zuerst

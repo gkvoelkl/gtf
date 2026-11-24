@@ -1,5 +1,5 @@
-import type { Passability } from '../map/Passability';
-import { RouteField, type TilePoint } from './RouteField';
+import type { Passability, Vehicle } from '../map/Passability';
+import { RouteField, routeCosts, type TilePoint } from './RouteField';
 
 export type Turn = 'straight' | 'slight-left' | 'slight-right' | 'left' | 'right'
     | 'sharp-left' | 'sharp-right' | 'uturn' | 'arrive';
@@ -56,27 +56,28 @@ export class Navigator
     private maneuvers: { turn: Turn; at: number }[] = [];
     private progress = 0;
 
-    constructor (passability: Passability, private tuning: NavTuning, private metersPerPx: number)
+    private vehicle: Vehicle = 'car';
+
+    constructor (private passability: Passability, private tuning: NavTuning, private metersPerPx: number)
     {
         this.ts = passability.tileSize;
-        const w = passability.width;
-        const costs = passability.costGrid('car', tuning.costs, tuning.fallbackCost);
+        this.field = this.buildField();
+    }
 
-        //  Felder an Hauswänden verteuern: der Weg verläuft mittig auf der Straße statt am Rand
-        //  zu kleben – sonst entstehen viele kleine Schlenker und unnötige „leicht links/rechts“-Ansagen.
-        const centered = costs.slice();
+    //  Neu aufbauen, wenn sich das Fahrzeug (Roller darf mehr) oder Sperren geändert haben
+    rebuild (vehicle: Vehicle = this.vehicle)
+    {
+        this.vehicle = vehicle;
+        this.field = this.buildField();
+        this.fieldTarget = -1;
+    }
 
-        for (let i = 0; i < costs.length; i++)
-        {
-            const x = i % w;
+    private buildField (): RouteField
+    {
+        const t = this.tuning;
+        const costs = routeCosts(this.passability, this.vehicle, t.costs, t.fallbackCost, t.edgePenalty);
 
-            if (costs[i] && (x === 0 || !costs[i - 1] || x === w - 1 || !costs[i + 1] || !costs[i - w] || !costs[i + w]))
-            {
-                centered[i] = Math.min(255, costs[i] + tuning.edgePenalty);
-            }
-        }
-
-        this.field = new RouteField(w, passability.height, centered);
+        return new RouteField(this.passability.width, this.passability.height, costs);
     }
 
     //  null = zurück zum automatischen Ziel

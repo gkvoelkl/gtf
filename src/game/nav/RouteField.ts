@@ -3,7 +3,31 @@
 //  Kosten) – auf 800 × 856 Tiles schnell genug für jede Zieländerung. Danach liefert pathFrom() den Weg
 //  von jeder Position durch einfaches „bergab“-Folgen. Phaser-frei, wiederverwendbar für PoliceAI.
 
+import type { Passability, Vehicle } from '../map/Passability';
+
 const INF = 0x7fffffff;
+
+//  Kostenraster für die Wegsuche: Untergrund-Kosten plus Aufschlag für Felder direkt an einer Wand,
+//  damit Wege mittig auf der Straße verlaufen statt am Rand zu kleben.
+export function routeCosts (passability: Passability, vehicle: Vehicle, costs: Record<string, number>,
+    fallback: number, edgePenalty: number): Uint8Array
+{
+    const w = passability.width;
+    const base = passability.costGrid(vehicle, costs, fallback);
+    const out = base.slice();
+
+    for (let i = 0; i < base.length; i++)
+    {
+        const x = i % w;
+
+        if (base[i] && (x === 0 || !base[i - 1] || x === w - 1 || !base[i + 1] || !base[i - w] || !base[i + w]))
+        {
+            out[i] = Math.min(255, base[i] + edgePenalty);
+        }
+    }
+
+    return out;
+}
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 
 export interface TilePoint
@@ -39,9 +63,55 @@ export class RouteField
         this.buckets = Array.from({ length: this.diagCost[maxCost] + 1 }, () => []);
     }
 
-    compute (targetX: number, targetY: number)
+    //  Nächstes befahrbares Tile in höchstens `maxR` Tiles Umkreis (z. B. Gasseneingang für die Polizei)
+    nearestOpen (x: number, y: number, maxR: number): TilePoint | null
+    {
+        for (let r = 0; r <= maxR; r++)
+        {
+            let best: TilePoint | null = null;
+            let bestD = Infinity;
+
+            for (let dy = -r; dy <= r; dy++)
+            {
+                for (let dx = -r; dx <= r; dx++)
+                {
+                    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r)
+                    {
+                        continue;
+                    }
+
+                    const nx = x + dx;
+                    const ny = y + dy;
+
+                    if (nx >= 0 && ny >= 0 && nx < this.width && ny < this.height && this.costs[ny * this.width + nx])
+                    {
+                        const d = Math.hypot(dx, dy);
+
+                        if (d < bestD)
+                        {
+                            bestD = d;
+                            best = { x: nx, y: ny };
+                        }
+                    }
+                }
+            }
+
+            if (best)
+            {
+                return best;
+            }
+        }
+
+        return null;
+    }
+
+    //  `until`: Tiles, nach deren Erreichen die Suche enden darf (z. B. Positionen der Streifenwagen) –
+    //  spart bei häufiger Neuberechnung viel Zeit. Ohne `until` wird das ganze Feld berechnet.
+    compute (targetX: number, targetY: number, until?: number[])
     {
         const { width: w, height: h, costs, dist, diagCost, buckets } = this;
+        const waiting = new Set(until ?? []);
+        const stopEarly = waiting.size > 0;
         const nb = buckets.length;
         const target = targetY * w + targetX;
 
@@ -70,6 +140,11 @@ export class RouteField
                 if (dist[u] !== cur)
                 {
                     continue;   // veralteter Eintrag
+                }
+
+                if (stopEarly && waiting.delete(u) && waiting.size === 0)
+                {
+                    return;     // alle gesuchten Tiles haben ihre endgültige Entfernung
                 }
 
                 const ux = u % w;

@@ -178,6 +178,15 @@ export class OrderSystem
         }
     }
 
+    //  Zeitstrafe (z. B. von der Polizei erwischt)
+    penalty (sec: number)
+    {
+        if (this.order)
+        {
+            this.order.remainingSec = Math.max(1, this.order.remainingSec - sec);
+        }
+    }
+
     //  Alle Verstecke als Navi-Ziele (für die Zielauswahl)
     hideoutTargets (): NavTarget[]
     {

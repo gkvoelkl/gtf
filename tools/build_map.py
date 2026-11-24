@@ -355,6 +355,8 @@ MARKERS = [
     ("boss", "mama_taco", "Versteck Mama Taco", 49.01456, 12.06020, "car", "Westenviertel, Westrand Richtung Prüfening"),
     ("boss", "veganer_boss", "Versteck Veganer-Boss", 49.02200, 12.10345, "car", "Wöhrd-Inseln"),
     ("carwash", "waschanlage", "Waschanlage", 49.01780, 12.10390, "car", "Tarnung: Fahndung −2"),
+    ("garage", "garage_kornmarkt", "Garage Alter Kornmarkt", 49.01893, 12.10021, "car", "Fahrzeugwechsel Auto/Roller"),
+    ("garage", "garage_arnulfsplatz", "Garage Arnulfsplatz", 49.01983, 12.08960, "car", "Fahrzeugwechsel Auto/Roller"),
     ("police_station", "polizei", "Polizeiwache", 49.01870, 12.10230, "car", "Spawn Streifenwagen"),
     ("spawn_player", "start", "Start Rico & Rosa", 49.01937, 12.09739, "car", "Domplatz, vor dem Dom"),
     ("spawn_police", "police_1", "Streife 1", 49.01860, 12.10260, "car", ""),
@@ -1173,7 +1175,7 @@ def render_preview(full: np.ndarray, objects, labels, path: Path) -> None:
         t = t.rotate(-lab["rotation"], expand=True, resample=Image.BICUBIC)
         over.alpha_composite(t, (int(cx * k - t.width / 2), int(cy * k - t.height / 2)))
         _ = size
-    mcol = {"shop": (230, 30, 140), "boss": (140, 40, 220), "taco_spawn": (255, 140, 0), "carwash": (0, 190, 220),
+    mcol = {"shop": (230, 30, 140), "boss": (140, 40, 220), "taco_spawn": (255, 140, 0), "carwash": (0, 190, 220), "garage": (90, 90, 90),
             "police_station": (20, 60, 220), "spawn_player": (0, 200, 60), "spawn_police": (20, 60, 220),
             "landmark": None}
     for o in objects:
