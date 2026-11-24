@@ -80,6 +80,11 @@ Credits stehen. OpenStreetMap-Daten werden nicht verwendet.
     - Der Brückturm besteht aus zwei Torpfeilern links und rechts der Durchfahrt am Südende der
       Steinernen Brücke; beim Ostentor bleibt die Durchfahrt der Ostengasse ebenfalls frei.
     - Das Empfangsgebäude des Hauptbahnhofs ist gelb markiert.
+    - Rund 30 weitere Sehenswürdigkeiten (Liste `SIGHTS`, u. a. St. Emmeram, Niedermünster, Alte Kapelle,
+      Neupfarrkirche, Goliathhaus, Salzstadel, Goldener Turm, Historisches Museum, Haus der Bayerischen
+      Geschichte, Herzogspark, Kartause Prüll) sind nur beschriftet, ohne Gebäude-Hervorhebung. Ihre
+      Koordinaten stammen aus Wikidata (CC0, keine Namensnennung nötig); die IDs stehen im Skript.
+      Bewusst ausgelassen: echte Gaststätten-Marken (dafür gibt es die Parodie-Lokale) und die Synagoge.
 11. **Erweiterung Westenviertel / Uni / Jahnstadion:** Dieselben Regeln wie in der Altstadt. Die
     Wohnviertel bestehen überwiegend aus Gebäudeblöcken mit Gärten (als Hof gezeichnet, nicht befahrbar),
     die breiten Straßen werden automatisch zu Autostraßen. Zusätzliche Polizei-Hauptachsen: Prüfeninger,

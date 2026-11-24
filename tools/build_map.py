@@ -296,6 +296,40 @@ GATES = {"Brückturm", "Ostentor"}
 # im Radius werden Landmarke, das Spielfeld bleibt Rasen (über die offenen Ecken erreichbar).
 STANDS = {"Jahnstadion"}
 
+# Weitere Sehenswürdigkeiten – nur beschriftet (gelb), ohne eigene Gebäude-Hervorhebung.
+# (Anzeigename, lat, lon); Koordinaten aus Wikidata (CC0), Stand 11/2026, in Klammern die Wikidata-ID.
+SIGHTS = [
+    ("St. Emmeram", 49.01538, 12.09269),                # Q19309358
+    ("Schloss St. Emmeram", 49.01489, 12.09283),        # Q872592
+    ("Emmeramer Tor", 49.01438, 12.09144),              # Q15110337
+    ("Niedermünster", 49.01981, 12.10132),              # Q457320
+    ("Obermünster", 49.01590, 12.09530),                # Q458092
+    ("Alte Kapelle", 49.01833, 12.10000),               # Q28805444
+    ("Neupfarrkirche", 49.01830, 12.09640),             # Q1981121
+    ("Dreieinigkeitskirche", 49.01841, 12.09181),       # Q1257533
+    ("Dominikanerkirche", 49.01810, 12.09080),          # Q1237970
+    ("Schottenkirche St. Jakob", 49.01861, 12.08833),   # Q315413
+    ("Jakobstor", 49.01870, 12.08710),                  # Q41276288
+    ("Römerturm", 49.01920, 12.09970),                  # Q2179665
+    ("Goldener Turm", 49.01924, 12.09526),              # Q679796
+    ("Baumburger Turm", 49.01994, 12.09604),            # Q41277872
+    ("Goliathhaus", 49.02020, 12.09660),                # Q1536516
+    ("Salzstadel", 49.02100, 12.09736),                 # Q1698539
+    ("Kepler-Gedächtnishaus", 49.02111, 12.09344),      # Q1609301
+    ("Thon-Dittmer-Palais", 49.02023, 12.09326),        # Q18560078
+    ("Historisches Museum", 49.01775, 12.10237),        # Q179573
+    ("Haus der Bayerischen Geschichte", 49.01990, 12.10320),  # Q1709513
+    ("Schifffahrtsmuseum", 49.02090, 12.10060),         # Q1240801
+    ("Leerer Beutel", 49.01840, 12.10320),              # Q1708054
+    ("Theater", 49.01920, 12.08970),                    # Q1609618
+    ("Velodrom", 49.01992, 12.08744),                   # Q41276709
+    ("Ostdeutsche Galerie", 49.01980, 12.08220),        # Q1328893
+    ("Herzogspark", 49.02310, 12.08220),                # Q873982
+    ("Kartause Prüll", 49.00042, 12.08733),             # Q1774057
+    ("OTH Regensburg", 49.00370, 12.09510),             # Q982435
+    ("Botanischer Garten", 48.99320, 12.09150),         # Q4948484
+]
+
 # Straßennamen: Abstand der Beschriftungen entlang einer Straße und Mindestabstand gleicher Namen
 STREET_LABEL_SPACING_M = 70
 STREET_LABEL_MIN_GAP_M = 50
@@ -649,6 +683,14 @@ def main() -> None:
         })
         marker_log.append((label, round(moved)))
         oid += 1
+    for name, lat, lon in SIGHTS:
+        tx, ty = latlon_tile(lat, lon)
+        objects.append({
+            "id": oid, "name": name, "type": "landmark", "point": True, "visible": True,
+            "x": tx * TILE_PX, "y": ty * TILE_PX, "width": 0, "height": 0, "rotation": 0,
+            "properties": [{"name": "key", "type": "string", "value": slug(name)}],
+        })
+        oid += 1
     for name, tx, ty in landmark_info:
         objects.append({
             "id": oid, "name": name, "type": "landmark", "point": True, "visible": True,
@@ -698,6 +740,10 @@ def main() -> None:
     for n, e, nn in AREA_LABELS:
         tx, ty = to_tile(e, nn)
         labels.append(make_label(oid, n, tx * TILE_PX, ty * TILE_PX, 0, "area", 16))
+        oid += 1
+    for name, lat, lon in SIGHTS:
+        tx, ty = latlon_tile(lat, lon)
+        labels.append(make_label(oid, name, tx * TILE_PX, ty * TILE_PX, 0, "landmark", 11))
         oid += 1
     for name, tx, ty in landmark_info:
         labels.append(make_label(oid, name, tx * TILE_PX, ty * TILE_PX - 14, 0, "landmark", 11))
