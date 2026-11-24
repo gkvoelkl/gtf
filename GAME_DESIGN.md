@@ -275,6 +275,11 @@ Platzhalter-Tiles reichen: Wasser blau, Straße grau, Gasse hellgrau, Gebäude b
 - [ ] Sprechblasen-Gags, Menü, Highscore
 - [ ] ★★★★–★★★★★ (Hubschrauber, Sperren)
 
+### Meilenstein 5 – Veröffentlichung
+- [ ] Erst, wenn das Projekt fertig ist: öffentliches GitHub-Repository, Lizenz, README, Credits-Seite im Spiel
+- [ ] Automatischer Build und Bereitstellung über GitHub Pages (GitHub Actions)
+- **Fertig, wenn:** Man das Spiel über einen Link direkt im Browser spielen kann.
+
 ### Später
 - Pixel-Art-Grafiken, Sound & Musik, Donau-Boot, Dult- und Stadion-Events, Uni-Nebenjob, Upgrade-Shop.
 

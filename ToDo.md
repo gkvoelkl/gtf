@@ -162,6 +162,18 @@ Reihenfolge: Meilenstein für Meilenstein – der nächste startet erst nach Fre
 
 ---
 
+## Meilenstein 5 – Veröffentlichung auf GitHub (§9)
+Erst, wenn das Projekt fertig ist (Entscheidung von dir) – bis dahin bleibt alles lokal.
+- [ ] Repository auf GitHub anlegen (öffentlich, sonst kostet GitHub Pages) und `main` hochladen
+- [ ] Lizenz für das Spiel festlegen (`LICENSE`), README mit Kurzbeschreibung, Steuerung und Spiel-Link
+- [ ] Credits-Seite im Spiel: Geobasisdaten Bayern (CC BY 4.0, Pflicht), Wikidata (CC0, freiwillig), Phaser
+- [ ] Repo verschlanken: große erzeugte Vorschaubilder unter `docs/` verkleinern oder entfernen
+- [ ] GitHub-Actions-Workflow: bei jedem Push `npm ci` + `npm run build`, `dist/` auf GitHub Pages bereitstellen
+- [ ] Spiel unter `https://<name>.github.io/<repo>/` auf Handy und Desktop prüfen (Ladezeit, Pfade, Touch)
+- **Fertig, wenn:** man das Spiel über einen Link direkt im Browser spielen kann.
+
+---
+
 ## Später (§5, §7.6, §7.7, §9)
 - [x] Straßen-/Stadt-Tileset im Stil früher Top-down-Crime-Spiele (prozedural, `tools/skin.py`)
 - [ ] Pixel-Art-Sprites für Fahrzeuge, Figuren, Lokale
