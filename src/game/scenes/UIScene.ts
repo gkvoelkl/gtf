@@ -21,6 +21,7 @@ import { uiText } from '../ui/style';
 import { TargetArrow } from '../ui/TargetArrow';
 import { TargetPicker } from '../ui/TargetPicker';
 import { Toasts } from '../ui/Toasts';
+import { Minimap } from '../ui/Minimap';
 import { WantedStars } from '../ui/WantedStars';
 import {
     COP_SHOP, DISGUISED, GARAGE_REFUSED, type GameScene, LOOT_SEIZED, PICKLES, VEHICLE_CHANGED
@@ -66,6 +67,7 @@ export class UIScene extends Scene
     private arrow: TargetArrow;
     private toasts: Toasts;
     private stars: WantedStars;
+    private minimap: Minimap;
     private vehicleTag: Phaser.GameObjects.Text;
     private caught: CaughtBanner;
     private catchWarning: CatchWarning;
@@ -111,6 +113,7 @@ export class UIScene extends Scene
         this.warnedCold = false;
         this.caught = new CaughtBanner(this);
         this.stars = new WantedStars(this, balance.wanted.maxStars);
+        this.minimap = new Minimap(this);
         this.vehicleTag = this.add.text(0, 0, '', {
             ...uiText(12, '#ffffff', true), backgroundColor: 'rgba(15,15,20,0.7)', padding: { x: 5, y: 2 }
         }).setOrigin(1, 0).setDepth(55);
@@ -160,6 +163,14 @@ export class UIScene extends Scene
         const helpers = getSettings().helpers;
         this.navi.update(helpers ? g.navigator.target : null, g.navigator.instruction, !!g.navigator.manual);
         this.updateBubble(time);
+
+        const showMap = getSettings().minimap;
+        this.minimap.container.setVisible(showMap);
+
+        if (showMap)
+        {
+            this.minimap.update(g.minimapState(), time);
+        }
         this.updateHint();
         this.arrow.update(g.targetInfo(), time);
         this.fps.setText(`${Math.round(this.game.loop.actualFps)} FPS`);
@@ -383,7 +394,9 @@ export class UIScene extends Scene
         const below = naviY + this.navi.height * s;
         this.hint.setPosition(width / 2, below + 6).setWordWrapWidth(Math.min(360, (width - 24) / s));
 
-        this.phone.place(width - MARGIN, below + 30 * s, s);
+        //  Handy-Popup unter Navi bzw. Minimap (die oben rechts liegt), je nachdem, was tiefer endet
+        const mapBottom = getSettings().minimap ? MARGIN + 70 * s + this.minimap.size * s + 8 : 0;
+        this.phone.place(width - MARGIN, Math.max(below + 30 * s, mapBottom), s);
         this.toasts.place(width / 2, below + 34 * s, s);
 
         this.credits.setWordWrapWidth(width - MARGIN * 2);
@@ -397,6 +410,9 @@ export class UIScene extends Scene
         //  Sterne oben rechts, darunter das Fahrzeug; Aktions-Knöpfe unten rechts über FPS/Quellenhinweis
         this.stars.container.setPosition(width - MARGIN, MARGIN).setScale(s);
         this.vehicleTag.setPosition(width - MARGIN, MARGIN + 46 * s).setScale(s);
+        //  Minimap oben rechts unter Sternen und Fahrzeug (kleiner auf schmalen Bildschirmen)
+        const ms = Math.min(s, width / 3 / this.minimap.size);
+        this.minimap.container.setPosition(width - MARGIN - this.minimap.size * ms, MARGIN + 70 * s).setScale(ms);
         this.actions.layout(width, height, s, height - this.fps.y + this.fps.height + 4);
     }
 }

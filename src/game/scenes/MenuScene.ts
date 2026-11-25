@@ -91,6 +91,12 @@ export class MenuScene extends Scene
             updateSettings({ helpers: !settings.helpers });
             this.build();
         }));
+        y += 44 * s;
+
+        add(this.button(cx, y, `Minimap: ${settings.minimap ? 'an' : 'aus'}`, s, () => {
+            updateSettings({ minimap: !settings.minimap });
+            this.build();
+        }));
         y += 54 * s;
 
         const best = getHighscore();

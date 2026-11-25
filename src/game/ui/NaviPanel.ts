@@ -3,7 +3,8 @@ import { UI_PANEL, UI_PINK, uiText } from './style';
 
 const WIDTH = 250;
 const HEIGHT = 76;
-const NOW_METERS = 25;      // darunter: „Jetzt …“ statt „In … m“
+const NOW_METERS = 25;
+const LINE2_MAX = 145;   // Platz zwischen Pfeil-Kasten und „Ziel ▾“      // darunter: „Jetzt …“ statt „In … m“
 
 const TURNS: Record<Turn, { glyph: string; text: string }> = {
     'straight': { glyph: '↑', text: 'Geradeaus' },
@@ -86,6 +87,16 @@ export class NaviPanel
 
         const rest = Math.round(instruction.remainingMeters / 10) * 10;
         //  📌 = selbst gewähltes Ziel (statt automatisch aus der Bestellung)
-        this.line2.setText(`${manual ? '📌 ' : ''}${target.icon} ${target.name} · ${rest} m`);
+        //  Zielzeile kürzen, damit sie nicht in „Ziel ▾“ läuft
+        let name = target.name;
+        const text = () => `${manual ? '📌 ' : ''}${target.icon} ${name} · ${rest} m`;
+        this.line2.setText(text());
+
+        while (this.line2.width > LINE2_MAX && name.length > 4)
+        {
+            name = name.slice(0, -2).trimEnd() + '…';
+            name = name.replace(/…+$/, '…');
+            this.line2.setText(text());
+        }
     }
 }

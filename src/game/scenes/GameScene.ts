@@ -22,6 +22,7 @@ import { RunState } from '../systems/RunState';
 import { WantedSystem } from '../systems/WantedSystem';
 import { Car, type CarTuning } from '../vehicles/Car';
 import { PoiView } from '../view/PoiView';
+import { createMinimapTexture, type MinimapState } from '../ui/Minimap';
 import { WorldLabels } from '../view/WorldLabels';
 import type { UIScene } from './UIScene';
 
@@ -120,6 +121,7 @@ export class GameScene extends Scene
         this.bossViews = new Map();
 
         createPlaceholderTextures(this);
+        createMinimapTexture(this, this.passability);
         const spawn = markers.find((m) => m.type === 'spawn_player');
         const sprite = this.add.image(spawn?.x ?? map.widthInPixels / 2, spawn?.y ?? map.heightInPixels / 2, TEX_PLAYER_CAR)
             .setOrigin(...bodyOrigin(PLAYER_CAR_BODY))
@@ -396,6 +398,19 @@ export class GameScene extends Scene
     }
 
     //  Bildschirmposition des Autos (für Sprechblasen im HUD)
+    //  Was die Minimap zeigt (Weltpixel)
+    minimapState (): MinimapState
+    {
+        const target = this.navigator.target;
+
+        return {
+            x: this.car.x, y: this.car.y, heading: this.car.heading, tileSize: this.passability.tileSize,
+            target: target ? { x: target.x, y: target.y } : null,
+            police: this.police.units.map((u) => ({ x: u.car.x, y: u.car.y })),
+            heli: this.heli.position
+        };
+    }
+
     carScreen (): { x: number; y: number }
     {
         const cam = this.cameras.main;

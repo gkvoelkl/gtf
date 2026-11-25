@@ -7,6 +7,7 @@ export interface Settings
 {
     controls: ControlScheme;    // 'screen' = Richtung auf dem Bildschirm (Standard), 'classic' = Gas/Lenken
     helpers: boolean;           // Navi und Hinweiszeile
+    minimap: boolean;
 }
 
 export interface Highscore
@@ -17,7 +18,7 @@ export interface Highscore
 
 const SETTINGS_KEY = 'gtf.settings';
 const HIGHSCORE_KEY = 'gtf.highscore';
-const DEFAULTS: Settings = { controls: 'screen', helpers: true };
+const DEFAULTS: Settings = { controls: 'screen', helpers: true, minimap: true };
 
 function read<T> (key: string): Partial<T> | null
 {

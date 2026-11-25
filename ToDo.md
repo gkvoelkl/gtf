@@ -3,7 +3,7 @@
 Abgeleitet aus `GAME_DESIGN.md`. Abschnittsverweise (§) beziehen sich auf das Design-Dokument.
 Reihenfolge: Meilenstein für Meilenstein – der nächste startet erst nach Freigabe des vorherigen.
 
-**Stand (24.11.2026):** Meilenstein 0–3 freigegeben · Meilenstein 4 in Arbeit (Etappen A–C fertig).
+**Stand (24.11.2026):** Meilenstein 0–3 freigegeben · Meilenstein 4 umgesetzt (Etappen A–D), Review offen · danach Meilenstein 5 (Veröffentlichung).
 
 ---
 
@@ -172,9 +172,12 @@ Reihenfolge: Meilenstein für Meilenstein – der nächste startet erst nach Fre
 - [x] ★★★★★ Altstadt-Ausgänge gesperrt: alle Straßen/Plätze/Grünflächen auf West-, Süd- und Ostkante des
   Altstadt-Rechtecks (`police.altstadtUtm`), zusätzlich zu den Brückensperren ab ★★★ – Gassen bleiben frei
 
-**Etappe D – Extras**
-- [ ] Navi mit Straßennamen („rechts in die Goliathstraße“) – Straßenname je Tile im Karten-Build ablegen
-- [ ] Optionale Minimap
+**Etappe D – Extras (fertig)**
+- [x] Navi mit Straßennamen: Karten-Build schreibt den Namen je Tile (`public/maps/altstadt-strassen.json`,
+  lauflängenkodiert); Navi zeigt „→ Goliathstraße“ bzw. „auf: Keplerstraße“
+- [x] Minimap oben rechts (Ausschnitt ≈ 700 m, Norden oben): Ziel gelb, Streifen blinkend, Hubschrauber;
+  im Menü abschaltbar
+- [ ] Meilenstein 4 auf dem Handy durchspielen und abnehmen
 
 ---
 
