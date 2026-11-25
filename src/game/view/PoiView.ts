@@ -1,24 +1,29 @@
-//  Darstellung eines Ortes in der Spielwelt (Lokal oder Versteck): Zone, Symbol, Name,
-//  Überfall-Balken und Schild. Platzhalter-Grafik, Größen in Weltpixeln (1 Tile = 16 px).
+import { ATLAS, hasFrame, SPRITE_SCALE } from '../gfx/sprites';
+
+//  Darstellung eines Ortes in der Spielwelt (Lokal oder Versteck): Zone, Ladenfront bzw. Symbol, Name,
+//  Überfall-Balken und Schild. Größen in Weltpixeln (1 Tile = 16 px).
 
 const TEXT_RESOLUTION = 8;  // Welttexte werden stark gezoomt -> hoch aufgelöst rendern
 
 export class PoiView
 {
     private zone: Phaser.GameObjects.Arc;
-    private icon: Phaser.GameObjects.Text;
+    private icon: Phaser.GameObjects.Image | Phaser.GameObjects.Text;
     private label: Phaser.GameObjects.Text;
     private barBg: Phaser.GameObjects.Rectangle;
     private bar: Phaser.GameObjects.Rectangle;
     private sign: Phaser.GameObjects.Text;
     private barWidth = 24;
 
+    //  icon: Frame im Sprite-Atlas (Ladenfront, Versteck …) oder ersatzweise ein Emoji
     constructor (scene: Phaser.Scene, x: number, y: number, radius: number, icon: string, name: string, color: number)
     {
         this.zone = scene.add.circle(x, y, radius, color, 0.12).setStrokeStyle(1, color, 0.6).setDepth(5);
-        this.icon = scene.add.text(x, y - 2, icon, { fontSize: '12px', resolution: TEXT_RESOLUTION })
-            .setOrigin(0.5).setDepth(6);
-        this.label = scene.add.text(x, y - 12, name, {
+        const sprite = hasFrame(scene, icon);
+        this.icon = sprite
+            ? scene.add.image(x, y + 3, ATLAS, icon).setScale(SPRITE_SCALE).setOrigin(0.5, 1).setDepth(6)
+            : scene.add.text(x, y - 2, icon, { fontSize: '12px', resolution: TEXT_RESOLUTION }).setOrigin(0.5).setDepth(6);
+        this.label = scene.add.text(x, sprite ? y - 15 : y - 12, name, {
             fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '5px', fontStyle: 'bold', color: '#ffffff',
             stroke: '#000000', strokeThickness: 1.5, resolution: TEXT_RESOLUTION
         }).setOrigin(0.5, 1).setDepth(20);

@@ -1,5 +1,5 @@
 import type { Events } from 'phaser';
-import { bodyOrigin, PLAYER_CAR_BODY, TEX_POLICE } from '../gfx/placeholders';
+import { addVehicle, POLICE_FRAMES } from '../gfx/sprites';
 import type { Passability } from '../map/Passability';
 import type { MapMarker } from '../map/tiled';
 import { RouteField, routeCosts } from '../nav/RouteField';
@@ -211,7 +211,7 @@ export class PoliceSystem
         {
             unit.car.setTuning(tuningNow);
             unit.car.update(this.drive(unit, player, dt), dt);
-            unit.car.sprite.setTexture(TEX_POLICE[frame]);
+            unit.car.sprite.setFrame(POLICE_FRAMES[frame]);
         }
 
         this.resolveContacts(player, dt);
@@ -403,7 +403,7 @@ export class PoliceSystem
             return;
         }
 
-        const sprite = this.scene.add.image(at.x, at.y, TEX_POLICE[0]).setOrigin(...bodyOrigin(PLAYER_CAR_BODY)).setDepth(10);
+        const sprite = addVehicle(this.scene, at.x, at.y, 'police').setDepth(10);
         const car = new Car(sprite, this.normalTuning, this.passability, 'police');
         car.setHeading(Math.atan2(player.y - at.y, player.x - at.x));
         this.units.push({ car, state: 'chase', stun: 0, startle: 0, stuck: 0, reverse: 0, reverseSteer: 1, fade: 0 });
@@ -619,11 +619,11 @@ export class PoliceSystem
         //  zwei quer zur Brücke gestellte Streifenwagen nebeneinander
         const angle = block.alongY ? 0 : Math.PI / 2;
         const off = 9;
-        const cars = [-1, 1].map((side) => this.scene.add.image(
+        const cars = [-1, 1].map((side) => addVehicle(this.scene,
             block.x + (block.alongY ? side * off : 0),
             block.y + (block.alongY ? 0 : side * off),
-            TEX_POLICE[0]
-        ).setOrigin(...bodyOrigin(PLAYER_CAR_BODY)).setRotation(angle).setDepth(10));
+            'police'
+        ).setRotation(angle).setDepth(10));
 
         return [g, ...cars];
     }

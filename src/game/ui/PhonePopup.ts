@@ -1,4 +1,5 @@
 import { food } from '../data/gameData';
+import { ATLAS, hasFrame } from '../gfx/sprites';
 import type { Order } from '../systems/OrderSystem';
 import { UI_PANEL, UI_PINK, uiText } from './style';
 
@@ -13,6 +14,7 @@ export class PhonePopup
 
     private body: Phaser.GameObjects.Text;
     private bg: Phaser.GameObjects.Rectangle;
+    private face: Phaser.GameObjects.Image;
     private hideTimer?: Phaser.Time.TimerEvent;
     private shownX = 0;
     private hiddenX = 0;
@@ -21,9 +23,10 @@ export class PhonePopup
     {
         this.bg = scene.add.rectangle(0, 0, WIDTH, 100, UI_PANEL, 0.95).setOrigin(0).setStrokeStyle(3, 0xffffff, 0.9);
         const header = scene.add.text(10, 8, '📱 Neue Bestellung', uiText(12, UI_PINK, true));
-        this.body = scene.add.text(10, 28, '', { ...uiText(13), wordWrap: { width: WIDTH - 20 } });
+        this.body = scene.add.text(10, 28, '', { ...uiText(13), wordWrap: { width: WIDTH - 54 } });
 
-        this.container = scene.add.container(0, 0, [this.bg, header, this.body]).setDepth(60).setVisible(false);
+        this.face = scene.add.image(WIDTH - 8, 6, ATLAS, 'face_rico').setOrigin(1, 0).setScale(0.9);
+        this.container = scene.add.container(0, 0, [this.bg, header, this.body, this.face]).setDepth(60).setVisible(false);
         this.bg.setInteractive().on('pointerdown', (_p: unknown, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
             e.stopPropagation();
             this.hide();
@@ -46,6 +49,14 @@ export class PhonePopup
     show (order: Order)
     {
         const items = order.items.map((i) => `${i.count}× ${food(i.type).icon} ${food(i.type).label}`).join(', ');
+        const face = `face_${order.boss.id}`;
+        this.face.setVisible(hasFrame(this.scene, face));
+
+        if (this.face.visible)
+        {
+            this.face.setFrame(face);
+        }
+
         this.body.setText(`${order.boss.name}: „${order.line}“\n${items} · ${order.timeLimitSec} Sekunden`);
         this.bg.height = this.body.y + this.body.height + 10;
 

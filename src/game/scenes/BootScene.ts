@@ -26,6 +26,7 @@ export class BootScene extends Scene
             bar.width = 4 + (barWidth - 8) * progress;
         });
 
+        this.load.atlas('sprites', 'sprites/sprites.png', 'sprites/sprites.json');
         this.load.setPath('maps');
         this.load.tilemapTiledJSON('altstadt', 'altstadt.json');
         this.load.image('tiles-altstadt', 'tiles-altstadt.png');

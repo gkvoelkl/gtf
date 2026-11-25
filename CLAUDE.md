@@ -13,6 +13,7 @@ The game is "Get the Food! Regensburg Edition" (GTF): project/package name `gtf`
 - `npm run dev` — Vite dev server on port 8080 (`npx vite --config vite/config.dev.mjs --host` to test on a phone in the LAN)
 - `npm run build` — `tsc` + production build into `dist/`
 - `npm run typecheck` — TypeScript only
+- `python3 tools/sprites.py` — regenerate the pixel-art sprite atlas (`public/sprites/sprites.png` + `.json`, vehicles/portraits/storefronts, original art drawn in code; vehicles and storefronts are 2× resolution, shown with `SPRITE_SCALE` 0.5 via `src/game/gfx/sprites.ts`)
 - `python3 tools/build_map.py` — regenerate the map (deps in `tools/requirements.txt`: numpy, pillow, scipy, pyproj). Raw data is cached per extent in `tools/.cache/<E0>_<N0>_<E1>_<N1>/` (gitignored); delete it to re-download.
 
 There is no test runner or linter yet.

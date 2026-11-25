@@ -1,4 +1,5 @@
 import { food } from '../data/gameData';
+import { ATLAS, hasFrame } from '../gfx/sprites';
 import type { Inventory } from '../systems/Inventory';
 import type { Order } from '../systems/OrderSystem';
 import { formatTime, UI_PANEL, uiText } from './style';
@@ -15,6 +16,7 @@ export class OrderPanel
 
     private portrait: Phaser.GameObjects.Arc;
     private initials: Phaser.GameObjects.Text;
+    private face: Phaser.GameObjects.Image;
     private name: Phaser.GameObjects.Text;
     private items: Phaser.GameObjects.Text;
     private timer: Phaser.GameObjects.Text;
@@ -27,6 +29,8 @@ export class OrderPanel
         const bg = scene.add.rectangle(0, 0, WIDTH, HEIGHT, UI_PANEL, 0.82).setOrigin(0.5, 0).setStrokeStyle(1, 0xffffff, 0.25);
         this.portrait = scene.add.circle(-WIDTH / 2 + 27, HEIGHT / 2, 19, 0x888888).setStrokeStyle(2, 0xffffff);
         this.initials = scene.add.text(-WIDTH / 2 + 27, HEIGHT / 2, '', uiText(14, '#ffffff', true)).setOrigin(0.5);
+        //  Boss-Porträt (Pixel-Art aus dem Atlas); Initialen nur, falls ein Porträt fehlt
+        this.face = scene.add.image(-WIDTH / 2 + 27, HEIGHT / 2, ATLAS, 'face_rico').setScale(38 / 32).setVisible(false);
         this.name = scene.add.text(-WIDTH / 2 + 54, 7, '', uiText(13, '#ffffff', true));
         this.items = scene.add.text(-WIDTH / 2 + 54, 27, '', uiText(15));
         this.timer = scene.add.text(WIDTH / 2 - 10, HEIGHT / 2, '', uiText(22, '#ffffff', true)).setOrigin(1, 0.5);
@@ -36,7 +40,7 @@ export class OrderPanel
         this.heatText = scene.add.text(-WIDTH / 2 + 170, 52, '', uiText(10)).setOrigin(0, 0.5);
 
         this.container = scene.add.container(0, 0, [
-            bg, this.portrait, this.initials, this.name, this.items, this.timer, this.heatBg, this.heatBar, this.heatText
+            bg, this.portrait, this.initials, this.face, this.name, this.items, this.timer, this.heatBg, this.heatBar, this.heatText
         ]).setDepth(50).setVisible(false);
     }
 
@@ -55,7 +59,16 @@ export class OrderPanel
         }
 
         this.portrait.setFillStyle(parseInt(order.boss.color.slice(1), 16));
-        this.initials.setText(order.boss.initials);
+        const face = `face_${order.boss.id}`;
+        const hasFace = hasFrame(this.face.scene, face);
+        this.face.setVisible(hasFace);
+
+        if (hasFace)
+        {
+            this.face.setFrame(face);
+        }
+
+        this.initials.setText(hasFace ? '' : order.boss.initials);
         this.name.setText(order.boss.name);
         this.items.setText(order.items.map((i) => {
             const have = Math.min(i.count, inventory.count(i.type));

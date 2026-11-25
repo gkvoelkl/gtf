@@ -1,5 +1,5 @@
 import type { Events } from 'phaser';
-import { TEX_HELI } from '../gfx/placeholders';
+import { ATLAS, SPRITE_SCALE } from '../gfx/sprites';
 import type { Car } from '../vehicles/Car';
 import type { WantedSystem } from './WantedSystem';
 
@@ -169,7 +169,7 @@ export class Helicopter
         this.light = this.scene.add.circle(0, 0, this.tuning.lightRadiusPx, 0xfff2a8, 0.28).setDepth(8)
             .setStrokeStyle(2, 0xfff2a8, 0.5);
         this.shadow = this.scene.add.ellipse(0, 0, 18, 8, 0x000000, 0.3).setDepth(8);
-        this.body = this.scene.add.image(0, 0, TEX_HELI).setDepth(31);
+        this.body = this.scene.add.image(0, 0, ATLAS, 'heli').setScale(SPRITE_SCALE).setDepth(31);
         this.rotor = this.scene.add.graphics().setDepth(32);
         this.bus.emit(HELI_ARRIVED);
     }

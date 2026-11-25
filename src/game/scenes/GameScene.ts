@@ -1,9 +1,8 @@
 import { Events, Math as PMath, Scene } from 'phaser';
 import balance from '../../data/balance.json';
-import { BOSSES, food, SHOPS } from '../data/gameData';
-import {
-    bodyOrigin, createPlaceholderTextures, PLAYER_CAR_BODY, SCOOTER_BODY, TEX_PLAYER_CAR, TEX_SCOOTER
-} from '../gfx/placeholders';
+import { BOSSES, SHOPS } from '../data/gameData';
+import { createPlaceholderTextures } from '../gfx/placeholders';
+import { addVehicle, setVehicle } from '../gfx/sprites';
 import { DriveInput } from '../input/DriveInput';
 import { Passability, type Vehicle } from '../map/Passability';
 import { readLabels, readMarkers } from '../map/tiled';
@@ -123,8 +122,7 @@ export class GameScene extends Scene
         createPlaceholderTextures(this);
         createMinimapTexture(this, this.passability);
         const spawn = markers.find((m) => m.type === 'spawn_player');
-        const sprite = this.add.image(spawn?.x ?? map.widthInPixels / 2, spawn?.y ?? map.heightInPixels / 2, TEX_PLAYER_CAR)
-            .setOrigin(...bodyOrigin(PLAYER_CAR_BODY))
+        const sprite = addVehicle(this, spawn?.x ?? map.widthInPixels / 2, spawn?.y ?? map.heightInPixels / 2, 'player')
             .setDepth(11);
         this.car = new Car(sprite, CAR_TUNING, this.passability);
         this.car.setHeading(this.openestHeading(sprite.x, sprite.y));
@@ -161,7 +159,7 @@ export class GameScene extends Scene
 
         for (const d of this.disguises)
         {
-            new PoiView(this, d.x, d.y, balance.disguise.zoneRadiusPx, d.name.includes('Perück') ? '🥸' : '🧽', d.name, 0x00bedc);
+            new PoiView(this, d.x, d.y, balance.disguise.zoneRadiusPx, d.name.includes('Perück') ? 'wigshop' : 'carwash', d.name, 0x00bedc);
         }
 
         this.garages = markers.filter((m) => m.type === 'garage');
@@ -171,13 +169,13 @@ export class GameScene extends Scene
 
         for (const g of this.garages)
         {
-            new PoiView(this, g.x, g.y, balance.garage.zoneRadiusPx, '🔧', 'Garage', GARAGE_COLOR);
+            new PoiView(this, g.x, g.y, balance.garage.zoneRadiusPx, 'garage', 'Garage', GARAGE_COLOR);
         }
 
         for (const shop of this.robbery.shops)
         {
             this.shopViews.set(shop.def.id, new PoiView(this, shop.x, shop.y, balance.robbery.zoneRadiusPx,
-                food(shop.def.items[0]).icon, shop.def.name, SHOP_COLOR));
+                shop.def.stops ? 'taco_truck' : `shop_${shop.def.id}`, shop.def.name, SHOP_COLOR));
         }
 
         for (const boss of BOSSES)
@@ -187,7 +185,7 @@ export class GameScene extends Scene
             if (marker)
             {
                 this.bossViews.set(boss.id, new PoiView(this, marker.x, marker.y, balance.delivery.zoneRadiusPx,
-                    '🚪', boss.name, parseInt(boss.color.slice(1), 16)));
+                    `hideout_${boss.id}`, boss.name, parseInt(boss.color.slice(1), 16)));
             }
         }
 
@@ -373,8 +371,7 @@ export class GameScene extends Scene
 
         const vehicle: Vehicle = toScooter ? 'scooter' : 'car';
         car.setVehicle(vehicle, toScooter ? SCOOTER_TUNING : CAR_TUNING);
-        car.sprite.setTexture(toScooter ? TEX_SCOOTER : TEX_PLAYER_CAR)
-            .setOrigin(...bodyOrigin(toScooter ? SCOOTER_BODY : PLAYER_CAR_BODY));
+        setVehicle(car.sprite, toScooter ? 'scooter' : 'player');
         this.inventory.capacity = capacity;
         this.navigator.rebuild(vehicle);
         this.bus.emit(VEHICLE_CHANGED, vehicle);

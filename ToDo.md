@@ -195,7 +195,7 @@ Erst, wenn das Projekt fertig ist (Entscheidung von dir) – bis dahin bleibt al
 
 ## Später (§5, §7.6, §7.7, §9)
 - [x] Straßen-/Stadt-Tileset im Stil früher Top-down-Crime-Spiele (prozedural, `tools/skin.py`)
-- [ ] Pixel-Art-Sprites für Fahrzeuge, Figuren, Lokale
+- [x] Pixel-Art-Sprites für Fahrzeuge, Figuren, Lokale (`tools/sprites.py` → `public/sprites/`; Vorschau `docs/sprites-preview.png`)
 - [ ] Sound & Musik
 - [ ] Lieferwagen (langsam, viel Stauraum)
 - [ ] Upgrade-Shop: schnelleres Auto, Warmhaltebox, mehr Ketchup-Bomben, Roller (Speichern in `localStorage`)
