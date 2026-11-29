@@ -1,6 +1,6 @@
 # Karten-Notizen: Regensburg-Karte (Meilenstein 0 + Erweiterung)
 
-Vorschau: `docs/map-preview.png` (gesamt), `docs/map-preview-detail.png` (Ausschnitt Dom/Brücke, 2×) · Karte: `public/maps/altstadt.json` · Generator: `tools/build_map.py` + `tools/skin.py`
+Vorschau: `docs/map-preview.jpg` (gesamt), `docs/map-preview-detail.png` (Ausschnitt Dom/Brücke, 2×) · Karte: `public/maps/altstadt.json` · Generator: `tools/build_map.py` + `tools/skin.py`
 
 ## Wie die Karte entsteht
 

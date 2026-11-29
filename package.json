@@ -16,5 +16,7 @@
   },
   "dependencies": {
     "phaser": "4.2.1"
-  }
+  },
+  "license": "MIT",
+  "author": "gkvoelkl"
 }

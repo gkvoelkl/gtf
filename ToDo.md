@@ -37,7 +37,7 @@ Reihenfolge: Meilenstein für Meilenstein – der nächste startet erst nach Fre
 ### Lieferumfang
 - [x] `public/maps/altstadt.json` + Platzhalter-Tileset
 - [x] `MapViewerScene`: Karte anzeigen, Pan per Wischen/Ziehen, Zoom per Pinch/Mausrad, Labels ein/aus
-- [x] Export `docs/map-preview.png` (Gesamtansicht mit Labels)
+- [x] Export `docs/map-preview.jpg` (Gesamtansicht mit Labels)
 - [x] `docs/map-notes.md`: bewusste Vereinfachungen dokumentieren
 
 ### Review (durch dich)
@@ -183,12 +183,20 @@ Reihenfolge: Meilenstein für Meilenstein – der nächste startet erst nach Fre
 
 ## Meilenstein 5 – Veröffentlichung auf GitHub (§9)
 Erst, wenn das Projekt fertig ist (Entscheidung von dir) – bis dahin bleibt alles lokal.
-- [ ] Repository auf GitHub anlegen (öffentlich, sonst kostet GitHub Pages) und `main` hochladen
-- [ ] Lizenz für das Spiel festlegen (`LICENSE`), README mit Kurzbeschreibung, Steuerung und Spiel-Link
-- [ ] Credits-Seite im Spiel: Geobasisdaten Bayern (CC BY 4.0, Pflicht), Wikidata (CC0, freiwillig), Phaser
-- [ ] Repo verschlanken: große erzeugte Vorschaubilder unter `docs/` verkleinern oder entfernen
-- [ ] GitHub-Actions-Workflow: bei jedem Push `npm ci` + `npm run build`, `dist/` auf GitHub Pages bereitstellen
-- [ ] Spiel unter `https://<name>.github.io/<repo>/` auf Handy und Desktop prüfen (Ladezeit, Pfade, Touch)
+**Vorbereitet (lokal, noch nichts veröffentlicht):**
+- [x] Lizenz: MIT, © 2026 gkvoelkl (`LICENSE`, mit Hinweisen auf Geodaten CC BY 4.0, Wikidata CC0, Phaser MIT)
+- [x] README mit Beschreibung, Spielprinzip, Steuerung, Entwicklung, Veröffentlichung, Quellen
+- [x] Credits-Seite im Spiel (Menü → Credits): Geobasisdaten Bayern, Wikidata, Phaser, Lizenz
+- [x] Repo verschlankt: Kartenvorschau als JPEG (1,6 MB statt 10 MB), Build-Skript schreibt künftig `map-preview.jpg`
+- [x] GitHub-Actions-Workflow `.github/workflows/deploy.yml`: bei jedem Push auf `main` `npm ci` + `npm run build`,
+  `dist/` per GitHub Pages bereitstellen
+- [x] Build unter Unterordner geprüft (wie `https://<name>.github.io/<repo>/`): Spiel und `?viewer` laufen
+
+**Deine Schritte zum Veröffentlichen:**
+- [ ] Öffentliches Repository auf GitHub anlegen (Pages ist nur für öffentliche Repos kostenlos)
+- [ ] Remote eintragen und `main` hochladen
+- [ ] Settings → Pages → Source „GitHub Actions“ wählen
+- [ ] Spiel-Link im README eintragen; auf Handy und Desktop prüfen (Ladezeit, Touch)
 - **Fertig, wenn:** man das Spiel über einen Link direkt im Browser spielen kann.
 
 ---

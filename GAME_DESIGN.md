@@ -233,7 +233,7 @@ Platzhalter-Tiles reichen: Wasser blau, Straße grau, Gasse hellgrau, Gebäude b
 **Lieferumfang**
 - [ ] `public/maps/altstadt.json` (Tiled-Format) + Platzhalter-Tileset
 - [ ] `MapViewerScene`: Karte anzeigen, **Pan per Wischen/Ziehen, Zoom per Pinch/Mausrad**, Labels ein/aus
-- [ ] Export `docs/map-preview.png` (Gesamtansicht mit Labels)
+- [ ] Export `docs/map-preview.jpg` (Gesamtansicht mit Labels)
 - [ ] Kurze Notiz `docs/map-notes.md`: welche Vereinfachungen bewusst gemacht wurden
 
 **Review-Checkliste (für mich)**

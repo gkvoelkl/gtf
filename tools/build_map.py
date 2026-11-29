@@ -9,7 +9,7 @@ Quellen (Bayerische Vermessungsverwaltung, CC BY 4.0):
 
 Die Rohdaten werden in tools/.cache/<Ausschnitt>/ zwischengespeichert. Ergebnis:
   public/maps/altstadt.json, public/maps/tiles-altstadt.png (prozedurales Tileset, siehe skin.py),
-  public/maps/altstadt-luftbild.jpg, public/maps/altstadt-uebersicht.jpg, docs/map-preview.png, docs/map-preview-detail.png
+  public/maps/altstadt-luftbild.jpg, public/maps/altstadt-uebersicht.jpg, docs/map-preview.jpg, docs/map-preview-detail.png
 
 Aufruf:  python3 tools/build_map.py   (Abhängigkeiten: tools/requirements.txt)
 """
@@ -45,7 +45,8 @@ H = (N1 - N0) // M_PER_TILE  # 856
 RASTER_M_PER_PX = 0.5
 SUB = int(M_PER_TILE / RASTER_M_PER_PX)  # Rasterpixel pro Tile-Kante
 WMS_MAX_PX = 6000  # Obergrenze der Dienste je Anfrage -> größere Raster in Kacheln laden
-PREVIEW_PX = 5  # px pro Tile in docs/map-preview.png
+PREVIEW_PX = 5  # px pro Tile beim Zeichnen von docs/map-preview.jpg (danach auf PREVIEW_MAX_PX verkleinert)
+PREVIEW_MAX_PX = 2400
 OVERVIEW_PX = 4  # px pro Tile im Übersichtsbild altstadt-uebersicht.jpg (3200 × 3424, unter 4096)
 AERIAL_M_PER_PX = 1.25  # Luftbild-Overlay: max. 4096 px Kantenlänge (Textur-Limit auf Handys)
 
@@ -833,7 +834,7 @@ def main() -> None:
 
     print("Vorschau rendern …")
     v_layers = (v_water, v_ground, v_buildings, v_bridges)
-    render_preview(compose(atlas, v_layers, PREVIEW_PX), objects, labels, OUT_DOCS / "map-preview.png")
+    render_preview(compose(atlas, v_layers, PREVIEW_PX), objects, labels, OUT_DOCS / "map-preview.jpg")
     render_detail(atlas, v_layers, OUT_DOCS / "map-preview-detail.png")
     # Übersichtsbild für den Viewer: ersetzt beim Herauszoomen die Tile-Ebenen (sonst ~700k Tiles je Frame)
     Image.fromarray(compose(atlas, v_layers, OVERVIEW_PX)).save(OUT_MAPS / "altstadt-uebersicht.jpg", quality=85)
@@ -1234,7 +1235,10 @@ def render_preview(full: np.ndarray, objects, labels, path: Path) -> None:
     im.alpha_composite(over)
     d = ImageDraw.Draw(im)
     d.text((8, im.height - 22), ATTRIBUTION_BY, font=font(12), fill=(255, 255, 255), stroke_width=2, stroke_fill=(0, 0, 0))
-    im.convert("RGB").save(path, optimize=True)
+    #  als JPEG und verkleinert: die volle Auflösung wären ~10 MB im Repository
+    im = im.convert("RGB")
+    im.thumbnail((PREVIEW_MAX_PX, PREVIEW_MAX_PX * 2), Image.LANCZOS)
+    im.save(path, quality=82, optimize=True)
 
 
 if __name__ == "__main__":
