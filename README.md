@@ -7,7 +7,9 @@ Gespielt wird auf einer maßstabsgetreuen Karte der Regensburger Altstadt, erzeu
 
 **Jetzt spielen:** `https://<github-name>.github.io/<repo>/` *(Link nach der Veröffentlichung eintragen)*
 
-![Kartenausschnitt](docs/map-preview-detail.png)
+![Rico & Rosa in der pinken Klapperkiste beim Überfall auf den Dom-Döner](docs/screenshot.jpg)
+
+*Überfall am Dom-Döner: oben Bestellung, Navi mit Straßennamen und Minimap, unten das Auto vor der Ladenfront.*
 
 ## Spielprinzip
 
