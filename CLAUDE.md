@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-`GAME_DESIGN.md` (German) is the source of truth for scope, mechanics, milestones and balancing; `ToDo.md` tracks the task list. Work goes milestone by milestone (section 9). Milestones 0–2 (map, driving, order loop) are approved. Milestone 3 is approved. **Milestone 4 (heat, all shops and bosses, disguise, menu/options, ★★★★–★★★★★, street names, minimap) is built and waits for the user's review — Milestone 5 (publishing on GitHub Pages) is prepared locally (LICENSE MIT, README, `.github/workflows/deploy.yml`); creating the GitHub repo and pushing is the user's step, only when they say the project is finished.**
+`GAME_DESIGN.md` (German) is the source of truth for scope, mechanics, milestones and balancing; `ToDo.md` tracks the task list. Work goes milestone by milestone (section 9). Milestones 0–2 (map, driving, order loop) are approved. Milestone 3 is approved. **Milestone 4 (heat, all shops and bosses, disguise, menu/options, ★★★★–★★★★★, street names, minimap) is built and waits for the user's review — Milestone 5: published as public repo `gkvoelkl/gtf`, game at https://gkvoelkl.github.io/gtf/ (GitHub Pages via `.github/workflows/deploy.yml` on every push to `main`). Commit email is the GitHub noreply address (local `user.email`); never commit the personal address.**
 
 The game is "Get the Food! Regensburg Edition" (GTF): project/package name `gtf`, page title "Get the Food! Regensburg Edition", parody 2D top-down arcade game in a stylized Regensburg.
 

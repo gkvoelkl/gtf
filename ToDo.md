@@ -193,10 +193,11 @@ Erst, wenn das Projekt fertig ist (Entscheidung von dir) – bis dahin bleibt al
 - [x] Build unter Unterordner geprüft (wie `https://<name>.github.io/<repo>/`): Spiel und `?viewer` laufen
 
 **Deine Schritte zum Veröffentlichen:**
-- [ ] Öffentliches Repository auf GitHub anlegen (Pages ist nur für öffentliche Repos kostenlos)
-- [ ] Remote eintragen und `main` hochladen
-- [ ] Settings → Pages → Source „GitHub Actions“ wählen
-- [ ] Spiel-Link im README eintragen; auf Handy und Desktop prüfen (Ladezeit, Touch)
+- [x] Öffentliches Repository `gkvoelkl/gtf` angelegt (Commit-Adresse vorher auf GitHub-noreply umgeschrieben)
+- [x] Remote eingetragen und `main` hochgeladen
+- [x] GitHub Pages mit Quelle „GitHub Actions“ aktiviert
+- [x] Spiel-Link im README: https://gkvoelkl.github.io/gtf/
+- [ ] Auf Handy und Desktop prüfen (Ladezeit, Touch)
 - **Fertig, wenn:** man das Spiel über einen Link direkt im Browser spielen kann.
 
 ---

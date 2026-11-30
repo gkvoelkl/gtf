@@ -5,7 +5,7 @@ Das Gangster-Pärchen **Rico & Rosa** ist der Lieferdienst der Unterwelt von **R
 Bestellung annehmen, Imbiss „überfallen“, die Beute warm beim Boss abliefern – und dabei die Polizei abhängen.
 Gespielt wird auf einer maßstabsgetreuen Karte der Regensburger Altstadt, erzeugt aus amtlichen Geodaten.
 
-**Jetzt spielen:** `https://<github-name>.github.io/<repo>/` *(Link nach der Veröffentlichung eintragen)*
+**▶ Jetzt spielen: [gkvoelkl.github.io/gtf](https://gkvoelkl.github.io/gtf/)** – im Browser, am besten auf dem Handy
 
 ![Rico & Rosa in der pinken Klapperkiste beim Überfall auf den Dom-Döner](docs/screenshot.jpg)
 
