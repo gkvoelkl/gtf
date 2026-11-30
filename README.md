@@ -9,7 +9,8 @@ Gespielt wird auf einer maßstabsgetreuen Karte der Regensburger Altstadt, erzeu
 
 ![Rico & Rosa in der pinken Klapperkiste beim Überfall auf den Dom-Döner](docs/screenshot.jpg)
 
-*Überfall am Dom-Döner: oben Bestellung, Navi mit Straßennamen und Minimap, unten das Auto vor der Ladenfront.*
+*Überfall am Dom-Döner – rechts biegt schon die erste Streife um die Ecke. Oben Bestellung, Navi mit
+Straßennamen, Fahndungssterne und Minimap.*
 
 ## Spielprinzip
 
