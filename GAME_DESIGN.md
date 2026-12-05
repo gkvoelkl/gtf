@@ -91,7 +91,7 @@ Keine importierten Kartendaten – von Hand in Tiled gebaut.
 - **Altstadt** südlich der Donau: enges Gassenlabyrinth, Dom als Landmarke.
 - **Stadtamhof** nördlich der Steinernen Brücke.
 - **Hauptbahnhof & Arcaden** südlich der Altstadt.
-- **Uni** und **Jahnstadion** weiter im Süden/Südosten (Meilenstein 4+).
+- **Uni** und **Jahnstadion** weiter im Süden/Südosten – seit 12/2026 außerhalb der Karte (siehe Maßstab).
 
 **Regensburg als Mechanik**
 | Ort | Mechanik |
@@ -100,9 +100,9 @@ Keine importierten Kartendaten – von Hand in Tiled gebaut.
 | **Altstadtgassen** | Zu eng für Streifenwagen → Polizei abhängen. Touristengruppen blockieren. |
 | **Brücken allgemein** | Engpässe; ab ★★★ baut die Polizei dort Sperren. |
 | **Donau** | (später) Bootsflucht; Ausflugsdampfer stört die Verfolgung. |
-| **Jahnstadion** | (später) Spieltag-Event: Dauerstau, Fans klauen Beute. |
+| **Jahnstadion** | (später, braucht Kartenerweiterung) Spieltag-Event: Dauerstau, Fans klauen Beute. |
 | **Dult** | (später) Event-Level mit Chaos und Bierzelt-Beute. |
-| **Uni** | (später) Nebenjob: Studenten zahlen Höchstpreise. |
+| **Uni** | (später, braucht Kartenerweiterung) Nebenjob: Studenten zahlen Höchstpreise. |
 
 ---
 
@@ -216,7 +216,7 @@ Ziel: Ein erster, spieltauglicher Kartenausschnitt der Regensburger Altstadt, de
 - Echte Geografie als **Vorlage** nehmen (z. B. OpenStreetMap-Ansicht/-Export), dann **von Hand stilisieren**:
   Hauptstraßen etwas breiter, Gassen auf 1–2 Tiles, Sackgassen nur wo sie spielerisch sinnvoll sind.
 - Falls OSM-Daten direkt verwendet werden: Quellenhinweis „© OpenStreetMap-Mitwirkende (ODbL)“ im Credits-Bereich.
-- Maßstab: ursprünglich **1 Tile (16 px) ≈ 5 m**; seit 12/2026 **1 Tile (8 px) = 2,5 m** auf 1048 × 700 Tiles (Stadtamhof bis Hauptbahnhof). Abweichungen zugunsten der Spielbarkeit erlaubt.
+- Maßstab: **1 Tile (8 px) = 2,5 m**, Karte **1048 × 700 Tiles** (2,62 × 1,75 km: Stadtamhof bis Hauptbahnhof/Arcaden, Herzogspark bis Ostenviertel). Bis 12/2026 waren es 16-px-Tiles à 5 m auf einem größeren Gebiet. Abweichungen zugunsten der Spielbarkeit erlaubt.
 
 **Tiled-Ebenen**
 | Ebene | Inhalt |

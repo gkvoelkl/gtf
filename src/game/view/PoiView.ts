@@ -1,7 +1,7 @@
 import { ATLAS, hasFrame, SPRITE_SCALE } from '../gfx/sprites';
 
 //  Darstellung eines Ortes in der Spielwelt (Lokal oder Versteck): Zone, Ladenfront bzw. Symbol, Name,
-//  Überfall-Balken und Schild. Größen in Weltpixeln (1 Tile = 16 px).
+//  Überfall-Balken und Schild. Größen in Weltpixeln (3,2 px/m; 1 Tile = 8 px = 2,5 m).
 
 const TEXT_RESOLUTION = 8;  // Welttexte werden stark gezoomt -> hoch aufgelöst rendern
 

@@ -24,37 +24,38 @@ Credits stehen. OpenStreetMap-Daten werden nicht verwendet.
 
 ## Maßstab und Ausschnitt
 
-- **Seit 12/2026: 1 Tile = 8 px = 2,5 m** (vorher 16 px ≈ 5 m). Der Weltmaßstab bleibt 3,2 px/m, damit
-  Fahrzeuge, Tempo und alle Pixelwerte im Spiel gleich bleiben; nur das Raster ist doppelt so fein.
+- **1 Tile = 8 px = 2,5 m**, Weltmaßstab 3,2 px/m. Darauf sind Fahrzeuge, Tempo und alle Pixelwerte im
+  Spiel abgestimmt. (Bis 12/2026 waren es 16-px-Tiles à 5 m auf einem größeren Gebiet, gleicher Weltmaßstab.)
 - Ausschnitt: UTM32 E 725030–727650 / N 5433130–5434880, also 2,62 × 1,75 km, **1048 × 700 Tiles**
-  (≈ 730 000 Tiles, ungefähr so viele wie die frühere 5-m-Karte mit 800 × 856).
+  (≈ 730 000 Tiles).
 - Er umfasst Stadtamhof und die Wöhrde im Norden, die Altstadt, im Westen den Herzogspark und den
   Ostrand des Westenviertels, im Osten das Ostenviertel bis zur Nibelungenbrücke und im Süden
   Hauptbahnhof/Arcaden. Westenviertel-Westteil, Kumpfmühl, Uni, A3 und Jahnstadion sind seitdem
   nicht mehr dabei.
 - Maßstabstreu, nicht gestaucht: Bei `maxSpeed` 170 px/s fährt man rund 53 m pro Sekunde.
-- Feste Orte stehen im Skript in UTM bzw. lat/lon, nie in Tiles. Regeln, die früher in 5-m-Tiles
-  angegeben waren (Mindestgrößen, Abstände), skalieren im Skript mit `F` (= Tiles je 5 m).
+- Feste Orte stehen im Skript in UTM bzw. lat/lon, nie in Tiles. Alle Bauregeln (Breiten, Mindestgrößen,
+  Abstände) stehen in Metern bzw. m²; `m_tiles()` und `m2_tiles()` rechnen sie in Tiles um. Eine andere
+  Tile-Größe braucht deshalb nur neue Werte für `M_PER_TILE`/`TILE_PX` (und ein neues Tileset in `skin.py`).
 - **Fahrzeuggröße:** Die Hitbox ist 8 px = 1 Tile; ein Fahrzeug braucht praktisch einen freien
   2 × 2-Block. Deshalb wird jede amtliche Achse mindestens 5 m breit freigestempelt
   (`AXIS_RADIUS_M`), Polizei-Straßen ohne Platz für einen 2 × 2-Block werden zu Gassen, und Marker
   landen im größten zusammenhängenden 2 × 2-Netz der Polizei.
-- Die Rohdaten des alten Ausschnitts lassen sich auf den neuen zuschneiden (gleiche 0,5-m-Raster); die
-  Bauregeln bleiben dieselben.
+- Die Rohdaten eines größeren Ausschnitts lassen sich auf einen kleineren zuschneiden (gleiches
+  0,5-m-Raster), statt sie neu zu laden.
 
 ## Bewusste Vereinfachungen
 
 1. **Gebäudeblöcke:** Alles, was weder Verkehrsfläche noch Wasser oder Grün ist, wird ein massiver Block
-   (Kollision). Splitter von 1–2 Tiles werden entfernt. Optisch wird jeder Block anhand der echten
+   (Kollision). Splitter bis 50 m² werden entfernt. Optisch wird jeder Block anhand der echten
    Hausgrundrisse in einzelne Dächer aufgeteilt; Block-Tiles ohne Haus werden als Hinterhof gezeichnet,
    sind aber genauso wenig befahrbar.
-2. **Gassen sind 1 Tile breit:** Ist eine Verkehrs- oder Fußgängerfläche schmaler als 2 Tiles, wird sie zur
-   **Gasse**. Gassen sind mit Auto und Roller befahrbar, für die Polizei sind sie gesperrt (Review-Entscheidung
+2. **Gassen:** Ist eine Verkehrs- oder Fußgängerfläche schmaler als etwa 7,5 m (3 Tiles), wird sie zur
+   **Gasse**; Fußgängerflächen ab etwa 20 m Breite werden Plätze. Gassen sind mit Auto und Roller befahrbar, für die Polizei sind sie gesperrt (Review-Entscheidung
    nach Meilenstein 1: so werden sie zum Fluchtweg). Die Netz-Logik im Build (Stichstraßen, Marker) richtet
    sich deshalb nach dem Polizei-Netz.
-   Jede amtliche Straßenachse und jeder Weg wird mindestens 1 Tile breit durchgezogen, damit die Gassen
-   zusammenhängen.
-3. **Breitere Hauptachsen:** Diese Straßen sind auf etwa 3 Tiles (15 m) verbreitert und für Streifenwagen
+   Jede amtliche Straßenachse und jeder Weg wird mindestens 5 m (2 Tiles) breit durchgezogen, damit die
+   Gassen zusammenhängen und das Auto (Hitbox 2,5 m) überall durchpasst.
+3. **Breitere Hauptachsen:** Diese Straßen sind auf etwa 14 m (≈ 6 Tiles) verbreitert und für Streifenwagen
    befahrbar, auch wenn sie in Wirklichkeit Fußgängerzone sind:
    - die Uferstraße (Holzländestraße – Am Weinmarkt – Keplerstraße – Goldene-Bären-Straße –
      Thundorferstraße)
@@ -63,17 +64,17 @@ Credits stehen. OpenStreetMap-Daten werden nicht verwendet.
    - Weißgerbergraben, D.-Martin-Luther-Straße, St.-Peters-Weg, Kumpfmühler Straße, Wöhrdstraße und
      Stadtamhof
 
-   Nebenachsen sind 2 Tiles breit, zum Beispiel Goliathstraße, Unter den Schwibbögen, Domplatz und
+   Nebenachsen sind etwa 9 m breit, zum Beispiel Goliathstraße, Unter den Schwibbögen, Domplatz und
    Residenzstraße. Die vollständige Liste steht im Skript.
 4. **Plätze:** Plätze kommen aus den amtlichen Platzflächen (Domplatz, Neupfarrplatz, Haidplatz,
    Arnulfsplatz usw.) und aus breiten Fußgängerflächen. Sie sind für Auto und Polizei befahrbar.
 5. **Fußwege und Grünflächen:** Fußwege (Uferpromenaden, Wege in Parks) und Grünflächen sind für Auto,
    Roller und Polizei befahrbar (Review-Entscheidung) – Parks wie Schlosspark und Allee taugen damit als
    Abkürzung. Gassen bleiben für die Polizei gesperrt.
-6. **Ufer:** Der äußerste Wasser-Tile ist als Ufermauer markiert und blockiert wie Wasser.
+6. **Ufer:** Der äußerste Wasser-Tile (2,5 m) ist als Ufermauer markiert und blockiert wie Wasser.
 7. **Brücken:**
-   - Die **Steinerne Brücke** ist 2 Tiles breit und nur mit dem Roller befahrbar.
-   - Die **Eiserne Brücke** ist 3 Tiles breit und für Autos befahrbar.
+   - Die **Steinerne Brücke** ist etwa 9 m breit und nur mit dem Roller befahrbar.
+   - Die **Eiserne Brücke** ist etwa 14 m breit und für Autos befahrbar.
    - Eiserner Steg, Grieser Steg und Pfaffensteiner Steg sind Stege, also nur mit dem Roller befahrbar.
 8. **Stilisierung „Wöhrd-Brücke“:** Der Fußgängersteg zwischen Unterer Wöhrd und Stadtamhof ist für Autos
    befahrbar gemacht. Er ersetzt die Protzenweiherbrücke, die außerhalb des Ausschnitts liegt. Ohne diese
@@ -83,7 +84,7 @@ Credits stehen. OpenStreetMap-Daten werden nicht verwendet.
    er nur über den Eisernen Steg oder den Grieser Steg. Das ist gewollt und taugt als Fluchtweg.
 10. **Landmarken (gelb):**
     - Dom und Altes Rathaus sind aus den echten Gebäudegrundrissen abgeleitet.
-    - Die Porta Praetoria hat eine Mindestgröße von 2 × 2 Tiles.
+    - Die Porta Praetoria hat eine Mindestgröße von 10 × 10 m.
     - Der Brückturm besteht aus zwei Torpfeilern links und rechts der Durchfahrt am Südende der
       Steinernen Brücke; beim Ostentor bleibt die Durchfahrt der Ostengasse ebenfalls frei.
     - Das Empfangsgebäude des Hauptbahnhofs ist gelb markiert.
@@ -92,16 +93,11 @@ Credits stehen. OpenStreetMap-Daten werden nicht verwendet.
       Geschichte, Herzogspark, Kartause Prüll) sind nur beschriftet, ohne Gebäude-Hervorhebung. Ihre
       Koordinaten stammen aus Wikidata (CC0, keine Namensnennung nötig); die IDs stehen im Skript.
       Bewusst ausgelassen: echte Gaststätten-Marken (dafür gibt es die Parodie-Lokale) und die Synagoge.
-11. **Erweiterung Westenviertel / Uni / Jahnstadion:** Dieselben Regeln wie in der Altstadt. Die
-    Wohnviertel bestehen überwiegend aus Gebäudeblöcken mit Gärten (als Hof gezeichnet, nicht befahrbar),
-    die breiten Straßen werden automatisch zu Autostraßen. Zusätzliche Polizei-Hauptachsen: Prüfeninger,
-    Dechbettener, Kirchmeier-, Augsburger, Universitäts-, Galgenberg-, Friedens-, Albert- und
-    Bahnhofstraße sowie die Franz-Josef-Strauß-Allee.
-    - **Felder** (ALKIS Landwirtschaft, Südrand) gelten wie Grünflächen als befahrbar.
-    - **Autobahn A3 und Anschlussstellen** sind Straßenflächen und damit befahrbar (breite Fluchtroute).
-    - **Jahnstadion:** Die Tribünen sind gelbe Landmarke, das Spielfeld bleibt Rasen und ist über die
-      offenen Ecken erreichbar (Vorbereitung für das Spieltag-Event).
-    - **Universität:** Das zentrale Gebäude an der Albertus-Magnus-Straße ist gelbe Landmarke.
+11. **Wohnviertel am Rand (Westenviertel, Ostenviertel):** Dieselben Regeln wie in der Altstadt. Sie
+    bestehen überwiegend aus Gebäudeblöcken mit Gärten (als Hof gezeichnet, nicht befahrbar), die breiten
+    Straßen werden automatisch zu Autostraßen. Zusätzliche Polizei-Hauptachsen u. a. Prüfeninger,
+    Friedens-, Albert- und Bahnhofstraße (die Liste enthält noch Straßen des früheren, größeren
+    Ausschnitts; außerhalb haben sie keine Wirkung).
     - **Straßenbrücken:** Straßenachsen (keine Fußgängerzone, kein „Steg“) über Wasser werden zu
       befahrbaren Brücken – neu ist so die Nibelungenbrücke am Ostrand. Die Pfaffensteiner Brücke (A93)
       liegt nördlich des Ausschnitts.
@@ -139,12 +135,14 @@ Donau-Donuts.
 
 | Netz | Befahrbare Tiles | Davon zusammenhängend |
 |---|---|---|
-| Auto (inkl. Gassen) | 286,482 | 281,739 |
-| Polizei | 266,544 | 262,231 |
-| Roller | 286,578 | 281,469 |
+| Auto (inkl. Gassen) | 263.116 | 261.695 |
+| Polizei | 235.306 | 216.330 |
+| Roller | 263.552 | 262.142 |
 
 Die übrigen Polizei-Teilnetze sind kleine Inseln (v. a. Oberer Wöhrd, abgeschlossene Höfe und Parkplätze);
-Streifenwagen erreichen sie nicht. Alle Marker liegen im größten Polizei-Netz.
+Streifenwagen erreichen sie nicht. Alle Marker liegen im größten Polizei-Netz, in dem ein Fahrzeug
+(8 px = 1 Tile) überall einen freien 2 × 2-Block findet. Für das Auto sind rund 96 % der befahrbaren Tiles
+auf diese Weise erreichbar, für die Polizei rund 87 %.
 
 ## Grafikstil (Tileset)
 
@@ -172,6 +170,7 @@ Nähte entstehen. Gameplay-Code liest weiterhin nur die Tile-Eigenschaften (`kin
 - Erweiterung um Ostentor, Bahnhof und Arcaden: umgesetzt.
 - Erweiterung um Westenviertel, Kumpfmühl, Uni und Jahnstadion: umgesetzt, im 12/2026 wieder
   zurückgenommen zugunsten von 2,5-m-Tiles auf kleinerem Gebiet (Stadtamhof bis Hauptbahnhof).
+- 2,5-m-Tiles (8 px) statt 5 m (16 px) bei gleichem Weltmaßstab: Entscheidung 12/2026.
 - Straßen im Stil früher Top-down-Crime-Spiele (siehe Grafikstil).
 - Gassen (Kopfsteinpflaster) sind für das Auto befahrbar, für die Polizei weiterhin nicht (nach Meilenstein 1).
 
@@ -180,7 +179,7 @@ Nähte entstehen. Gameplay-Code liest weiterhin nur die Tile-Eigenschaften (`kin
 - Der MapViewer nutzt `TilemapLayer` statt `TilemapGPULayer`. Der GPU-Layer stellte die Karte in Phaser
   4.2.1 nur einfarbig dar. Mit `?gpu` in der URL lässt er sich zum Testen einschalten.
 - **Übersichtsbild:** Die ganze Karte als Tiles zu zeichnen kostete in der Gesamtansicht zu viele FPS
-  (≈ 13 fps am Desktop). Der Build schreibt deshalb `altstadt-uebersicht.jpg` (4 px pro Tile); der Viewer
+  (≈ 13 fps am Desktop). Der Build schreibt deshalb `altstadt-uebersicht.jpg` (3 px pro Tile, 3144 × 2100); der Viewer
   zeigt es unterhalb von Zoom 0,3 statt der Tile-Ebenen (60 fps). Das Spiel selbst zoomt nah heran und
   braucht das nicht.
 - Leere Zellen werden mit `insertNull` als `null` geladen (spart Tile-Objekte). Der JS-Heap liegt am

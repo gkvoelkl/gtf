@@ -1,6 +1,6 @@
 //  Distanzfeld zu einem Ziel auf dem Tile-Raster (8 Nachbarn, keine Ecken-Abkürzung durch Wände).
 //  Berechnung rückwärts vom Ziel mit Dials Algorithmus (Dijkstra mit Eimer-Warteschlange, ganzzahlige
-//  Kosten) – auf 800 × 856 Tiles schnell genug für jede Zieländerung. Danach liefert pathFrom() den Weg
+//  Kosten) – auf 1048 × 700 Tiles (2,5 m) in ca. 12 ms – schnell genug für jede Zieländerung. Danach liefert pathFrom() den Weg
 //  von jeder Position durch einfaches „bergab“-Folgen. Phaser-frei, wiederverwendbar für PoliceAI.
 
 import type { Passability, Vehicle } from '../map/Passability';

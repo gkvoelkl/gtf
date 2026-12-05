@@ -57,7 +57,7 @@ export class MapViewerScene extends Scene
 
     create ()
     {
-        //  insertNull: leere Zellen als null statt Tile-Objekt – bei 800 × 856 Tiles × 4 Ebenen
+        //  insertNull: leere Zellen als null statt Tile-Objekt – bei 1048 × 700 Tiles × 4 Ebenen
         //  spart das Millionen Objekte (Speicher auf dem Handy).
         this.map = this.make.tilemap({ key: 'altstadt', insertNull: true });
         const tileset = this.map.addTilesetImage('altstadt', 'tiles-altstadt');

@@ -93,7 +93,7 @@ export class GameScene extends Scene
 
     create ()
     {
-        //  insertNull: leere Zellen als null statt Tile-Objekt (spart Speicher bei 800 × 856 Tiles).
+        //  insertNull: leere Zellen als null statt Tile-Objekt (spart Speicher bei 1048 × 700 Tiles).
         const map = this.make.tilemap({ key: 'altstadt', insertNull: true });
         const tileset = map.addTilesetImage('altstadt', 'tiles-altstadt');
 

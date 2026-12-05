@@ -18,7 +18,7 @@ Reihenfolge: Meilenstein für Meilenstein – der nächste startet erst nach Fre
 - [x] Dev-/Build-Befehle in `CLAUDE.md` nachtragen
 
 ### Karte (Tiled-JSON)
-- [x] Amtliche Geodaten Bayerns als Vorlage, per Skript stilisiert (`tools/build_map.py`; 1 Tile ≈ 5 m, 800 × 856 Tiles statt ca. 240 × 160)
+- [x] Amtliche Geodaten Bayerns als Vorlage, per Skript stilisiert (`tools/build_map.py`; heute 1 Tile = 2,5 m, 1048 × 700 Tiles)
 - [x] Ausschnitt-Grenzen einhalten:
   - [x] Norden: Donau, Steinerne Brücke, Eiserne Brücke, Südspitze Stadtamhof, Rand Unterer Wöhrd
   - [x] Westen: Arnulfsplatz / Weißgerbergraben
@@ -152,7 +152,7 @@ Reihenfolge: Meilenstein für Meilenstein – der nächste startet erst nach Fre
   - [x] Eis-Eis-Brücke (Eis schmilzt doppelt so schnell)
 - [x] Veganer-Boss (Unterer Wöhrd, selten, Salat/Bowls)
 - [x] Zwei neue Bosse (Entscheidung von dir): Würstl-Willi (Ostenviertel: Würstl, Döner, Pommes) und
-  Die Eiskönigin (Kumpfmühl: Eis, Donuts) – damit hat jedes Lokal einen Abnehmer
+  Die Eiskönigin (Ostenviertel, Ostrand: Eis, Donuts) – damit hat jedes Lokal einen Abnehmer
 - [x] Max. 2 aktive Bestellungen (ab der 5. Lieferung; zwei Bestell-Panels übereinander)
 
 **Etappe B – Menü und Komfort (fertig)**
@@ -210,13 +210,15 @@ Erst, wenn das Projekt fertig ist (Entscheidung von dir) – bis dahin bleibt al
 - [ ] Upgrade-Shop: schnelleres Auto, Warmhaltebox, mehr Ketchup-Bomben, Roller (Speichern in `localStorage`)
 - [ ] Respekt schaltet neue Bosse/Stadtteile frei
 - [x] Karte erweitert: Ostentor/Ostenviertel, Hauptbahnhof mit Gleisfeld, Arcaden (McDonau's an echter Stelle)
-- [x] Karte erweitert: Westenviertel, Kumpfmühl, Uni, A3, Jahnstadion (maßstabstreu, 800 × 856 Tiles)
+- [x] Karte erweitert: Westenviertel, Kumpfmühl, Uni, A3, Jahnstadion (5-m-Tiles; 12/2026 wieder verkleinert)
 - [x] Gebiet verkleinert (Stadtamhof bis Hauptbahnhof, 2,62 × 1,75 km) und Tiles auf 2,5 m verfeinert
   (1048 × 700 Tiles à 8 px); Burger Kaiser, Mama Taco, Eiskönigin, Taco-Halt 4 und Streife 4 verlegt
+- [x] Build-Skript komplett auf Meter umgestellt (Regeln unabhängig von der Tile-Größe), Doku und README angepasst
+- [x] 2,5-m-Karte veröffentlicht
 - [ ] 2,5-m-Karte auf dem Handy testen (Fahrgefühl in Gassen, FPS, Speicher)
 - [x] Review der Erweiterung (Karte freigegeben; Speicher/FPS auf dem Handy siehe Meilenstein 1)
 - [ ] Donau: Bootsflucht, Ausflugsdampfer stört die Verfolgung
 - [ ] Touristengruppen blockieren Altstadtgassen
-- [ ] Jahnstadion-Spieltag-Event (Dauerstau, Fans klauen Beute)
+- [ ] Jahnstadion-Spieltag-Event (Dauerstau, Fans klauen Beute) – Stadion liegt außerhalb der aktuellen Karte
 - [ ] Dult-Event-Level (Chaos, Bierzelt-Beute)
-- [ ] Uni-Nebenjob (Studenten zahlen Höchstpreise)
+- [ ] Uni-Nebenjob (Studenten zahlen Höchstpreise) – Uni liegt außerhalb der aktuellen Karte

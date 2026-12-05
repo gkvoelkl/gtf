@@ -34,17 +34,26 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT_MAPS = ROOT / "public" / "maps"
 OUT_DOCS = ROOT / "docs"
 
-# Ausschnitt in ETRS89 / UTM32 (EPSG:25832). 1 Tile = 2,5 m.
-# Bis 12/2026 war es E 723680–727680 / N 5430600–5434880 mit 5-m-Tiles (inkl. Westenviertel, Kumpfmühl,
-# Uni, Jahnstadion). Jetzt kleiner, dafür doppelt so fein: Stadtamhof bis Hauptbahnhof/Arcaden.
+# Ausschnitt in ETRS89 / UTM32 (EPSG:25832): Stadtamhof bis Hauptbahnhof/Arcaden, 2,62 × 1,75 km.
+# 1 Tile = 2,5 m. Alle Bauregeln stehen in Metern bzw. m² (m_tiles()/m2_tiles() rechnen in Tiles um), feste Orte
+# in UTM oder lat/lon – so bleibt das Skript unabhängig von der Tile-Größe.
 E0, N0, E1, N1 = 725030, 5433130, 727650, 5434880
 M_PER_TILE = 2.5
-# 8 px je 2,5-m-Tile = 3,2 px/m wie zuvor (16 px je 5 m): Fahrzeuge, Tempo und alle Pixelwerte im Spiel bleiben gleich
+# 8 px je Tile = 3,2 px/m: der Weltmaßstab, auf den Fahrzeuge, Tempo und alle Pixelwerte im Spiel abgestimmt sind
 TILE_PX = 8
 W = round((E1 - E0) / M_PER_TILE)  # 1048
 H = round((N1 - N0) / M_PER_TILE)  # 700
-# Tiles je 5 m: Schwellen der Bauregeln, die früher in 5-m-Tiles angegeben waren, skalieren damit
-F = round(5 / M_PER_TILE)
+
+
+def m_tiles(m: float) -> int:
+    """Strecke in Metern -> ganze Tiles."""
+    return round(m / M_PER_TILE)
+
+
+def m2_tiles(m2: float) -> int:
+    """Fläche in m² -> Anzahl Tiles."""
+    return round(m2 / M_PER_TILE ** 2)
+
 RASTER_M_PER_PX = 0.5
 SUB = round(M_PER_TILE / RASTER_M_PER_PX)  # Rasterpixel pro Tile-Kante
 WMS_MAX_PX = 6000  # Obergrenze der Dienste je Anfrage -> größere Raster in Kacheln laden
@@ -257,14 +266,14 @@ def polygon_mask(ring) -> np.ndarray:
 
 
 # ---------------------------------------------------------------- Stilisierung
-# Hauptachsen für Streifenwagen: Radius in Metern um die Achse (7.5 m ≈ 3 Tiles breit).
+# Hauptachsen für Streifenwagen: Radius in Metern um die Achse (7 m -> ca. 14 m breit).
 PRIMARY = {
     "Holzländestraße", "Am Weinmarkt", "Keplerstraße", "Goldene-Bären-Straße", "Fischmarkt",
     "Thundorferstraße", "St.-Georgen-Platz", "Eiserne Brücke", "D.-Martin-Luther-Straße",
     "Maximilianstraße", "Ernst-Reuter-Platz", "St.-Peters-Weg", "Kumpfmühler Straße",
     "Weißgerbergraben", "Arnulfsplatz", "Gesandtenstraße", "Ludwigstraße", "Obermünsterstraße",
     "Dachauplatz", "Wöhrdstraße", "Emmeramsplatz", "Stadtamhof",
-    # Erweiterung Westenviertel / Kumpfmühl / Uni / Jahnstadion
+    # Westen und Süden (teils außerhalb des Ausschnitts; dann ohne Wirkung)
     "Prüfeninger Straße", "Dechbettener Straße", "Kirchmeierstraße", "Augsburger Straße",
     "Universitätsstraße", "Galgenbergstraße", "Franz-Josef-Strauß-Allee", "Friedenstraße",
     "Albertstraße", "Bahnhofstraße",
@@ -337,7 +346,7 @@ SIGHTS = [
 STREET_LABEL_SPACING_M = 70
 STREET_LABEL_MIN_GAP_M = 50
 # Wiederholte Beschriftung großer Sehenswürdigkeiten: Rasterabstand in Tiles
-LANDMARK_LABEL_SPACING_TILES = 8 * F
+LANDMARK_LABEL_SPACING_TILES = m_tiles(40)
 
 # Marker der Objekt-Ebene: (typ, id, Anzeigename, lat, lon, snap, notiz)
 # snap: "car" = auf befahrbare Tile, "scooter" = auch Gasse erlaubt
@@ -473,7 +482,7 @@ def main() -> None:
     is_open = (cls == ROAD) | (cls == PED)
     # Straße statt Gasse ab ca. 7,5 m freier Breite, Platz ab ca. 20 m
     wide = ndimage.binary_opening(is_open, structure=np.ones((3, 3)))
-    very_wide = ndimage.binary_opening(is_open, structure=np.ones((4 * F, 4 * F)))
+    very_wide = ndimage.binary_opening(is_open, structure=np.ones((m_tiles(20), m_tiles(20))))
     plaza_mask = np.zeros((H, W), dtype=bool)
     for name, ring in plazas:
         plaza_mask |= polygon_mask(ring)
@@ -496,7 +505,7 @@ def main() -> None:
     lab, n = ndimage.label(bld)
     sizes = ndimage.sum(bld, lab, range(1, n + 1))
     for i, s in enumerate(sizes, start=1):
-        if s <= 2 * F * F:
+        if s <= m2_tiles(50):
             region = lab == i
             ring = ndimage.binary_dilation(region) & ~region
             vals = ground[ring]
@@ -510,7 +519,7 @@ def main() -> None:
     sizes = ndimage.sum(walk, lab, range(1, n + 1))
     biggest = sizes.argmax() + 1 if n else 0
     for i, s in enumerate(sizes, start=1):
-        if i != biggest and s < 12 * F * F:
+        if i != biggest and s < m2_tiles(300):
             region = lab == i
             touches_edge = region[0].any() or region[-1].any() or region[:, 0].any() or region[:, -1].any()
             if not touches_edge:
@@ -548,11 +557,11 @@ def main() -> None:
             sel &= bld
         if name == "Brückturm":
             # Tor: Durchfahrt in Achse der Steinernen Brücke frei lassen
-            passage = np.abs(xx + 0.5 - latlon_tile(49.0225, 12.0972)[0]) < 1.6 * F
+            passage = np.abs(xx + 0.5 - latlon_tile(49.0225, 12.0972)[0]) < 8 / M_PER_TILE
             sel = (dist <= radius) & ~passage & (cls != WAT)
-        if sel.sum() < 4 * F * F:
+        if sel.sum() < m2_tiles(100):
             # Mindestgröße 10 × 10 m, damit die Landmarke erkennbar ist
-            near = np.argsort(np.where(bld, dist, 1e9), axis=None)[:4 * F * F]
+            near = np.argsort(np.where(bld, dist, 1e9), axis=None)[:m2_tiles(100)]
             sel.flat[near] = True
         ground[sel] = 0
         buildings[sel] = T["landmark"]
@@ -581,7 +590,7 @@ def main() -> None:
             continue
         name = names.get(ref or "", "")
         cy, cx = np.argwhere(crosses).mean(axis=0)
-        if abs(cx - st_x) < 6 * F and attrs["kind"] == "AX_WegPfadSteig" or name == "Steinerne Brücke":
+        if abs(cx - st_x) < m_tiles(30) and attrs["kind"] == "AX_WegPfadSteig" or name == "Steinerne Brücke":
             kind, radius, label = "bridge_stone", 4.5, "Steinerne Brücke"
         elif name == "Eiserne Brücke":
             kind, radius, label = "bridge_iron", 7.0, name
@@ -601,7 +610,7 @@ def main() -> None:
     blab, bn = ndimage.label(bridges > 0, structure=np.ones((3, 3)))
     for i in range(1, bn + 1):
         ys, _xs = np.where(blab == i)
-        if ys.max() - ys.min() < 3 * F:
+        if ys.max() - ys.min() < m_tiles(15):
             bridges[blab == i] = 0
 
     # Ufer-Anschlüsse: Land-Tiles an Brückenenden befahrbar machen
@@ -632,7 +641,7 @@ def main() -> None:
     # Größere abgehängte Straßennetze (z. B. Stadtamhof) mit kurzer Stichstraße anbinden
     connectors = []
     for _round in range(4):
-        new = connect_components(passable(2), wat & (bridges != T["bridge_iron"]), max_len=60 * F, min_size=300 * F * F)
+        new = connect_components(passable(2), wat & (bridges != T["bridge_iron"]), max_len=m_tiles(300), min_size=m2_tiles(7500))
         if not new:
             break
         connectors += new
@@ -641,7 +650,7 @@ def main() -> None:
                 buildings[y, x] = 0
                 ground[y, x] = T["road"]
     for y, x in connectors:
-        for dy, dx in ((a, b) for a in range(2 * F) for b in range(2 * F)):
+        for dy, dx in ((a, b) for a in range(m_tiles(10)) for b in range(m_tiles(10))):
             yy2, xx2 = min(H - 1, y + dy), min(W - 1, x + dx)
             if not wat[yy2, xx2] and buildings[yy2, xx2] != T["landmark"]:
                 buildings[yy2, xx2] = 0
@@ -655,7 +664,7 @@ def main() -> None:
     if n:
         sizes = ndimage.sum(car, lab, range(1, n + 1))
         keep = np.zeros(n + 1, dtype=bool)
-        keep[1:] = sizes >= 150 * F * F
+        keep[1:] = sizes >= m2_tiles(3750)
         stub = car & ~keep[lab] & (ground == T["road"])
         ground[stub] = T["alley"]
         for flag, label in ((0, "car"), (2, "police")):
@@ -779,7 +788,7 @@ def main() -> None:
     for name, tx, ty in landmark_info:
         labels.append(make_label(oid, name, tx * TILE_PX, ty * TILE_PX - 14, 0, "landmark", 11))
         oid += 1
-        # Große Sehenswürdigkeiten (Dom, Bahnhof, Uni, Stadion) zusätzlich über die Fläche verteilt
+        # Große Sehenswürdigkeiten (Dom, Bahnhof) zusätzlich über die Fläche verteilt
         # beschriften – die Spielkamera zeigt nur wenige Tiles, die Mitte ist oft nicht im Bild.
         tiles = landmark_tiles[name]
         spots = [(tx, ty)]
@@ -788,7 +797,7 @@ def main() -> None:
             for gx in range(int(tiles[:, 1].min()) + g // 2, int(tiles[:, 1].max()) + 1, g):
                 d = np.hypot(tiles[:, 1] - gx, tiles[:, 0] - gy)
                 ty2, tx2 = tiles[d.argmin()]
-                if d.min() <= 3 * F and all(math.hypot(tx2 + 0.5 - sx, ty2 + 0.5 - sy) >= g * 0.6 for sx, sy in spots):
+                if d.min() <= m_tiles(15) and all(math.hypot(tx2 + 0.5 - sx, ty2 + 0.5 - sy) >= g * 0.6 for sx, sy in spots):
                     spots.append((tx2 + 0.5, ty2 + 0.5))
                     labels.append(make_label(oid, name, (tx2 + 0.5) * TILE_PX, (ty2 + 0.5) * TILE_PX, 0,
                                              "landmark", 11, repeat=True))
@@ -861,7 +870,7 @@ def main() -> None:
     v_layers = (v_water, v_ground, v_buildings, v_bridges)
     render_preview(compose(atlas, v_layers, PREVIEW_PX), objects, labels, OUT_DOCS / "map-preview.jpg")
     render_detail(atlas, v_layers, OUT_DOCS / "map-preview-detail.png")
-    # Übersichtsbild für den Viewer: ersetzt beim Herauszoomen die Tile-Ebenen (sonst ~700k Tiles je Frame)
+    # Übersichtsbild für den Viewer: ersetzt beim Herauszoomen die Tile-Ebenen (sonst ~730k Tiles je Frame)
     Image.fromarray(compose(atlas, v_layers, OVERVIEW_PX)).save(OUT_MAPS / "altstadt-uebersicht.jpg", quality=85)
 
     print("Brücken:", sorted(set(bridge_log)))
@@ -954,13 +963,14 @@ def road_markings(road: np.ndarray, axis_names, axis_vec, primary_axis) -> np.nd
             if not (road[y, x] and primary_axis[y, x]) or len(axis_names.get((y, x), ())) != 1:
                 continue
             d = direction(y, x)
-            if dist[y, x] >= 3 * F:
+            # Mittelstreifen ab 15 m vor der Kreuzung, Zebrastreifen 7,5–10 m davor quer über die Fahrbahn
+            if dist[y, x] >= m_tiles(15):
                 if marks[y, x] == "":
                     marks[y, x] = d
-            elif 2 * F - 1 <= dist[y, x] <= 2 * F and d in ("h", "v"):
+            elif m_tiles(7.5) <= dist[y, x] <= m_tiles(10) and d in ("h", "v"):
                 z = "zh" if d == "h" else "zv"
                 marks[y, x] = z
-                for k in [*range(1, 2 * F + 1), *range(-2 * F, 0)]:
+                for k in [*range(1, m_tiles(10) + 1), *range(-m_tiles(10), 0)]:
                     yy, xx = (y + k, x) if d == "h" else (y, x + k)
                     if 0 <= yy < H and 0 <= xx < W and road[yy, xx]:
                         marks[yy, xx] = z
@@ -1126,7 +1136,7 @@ def compose(atlas: Atlas, layers, px: int = TILE_PX, region=(0, 0, W, H)) -> np.
 def render_detail(atlas: Atlas, layers, path: Path) -> None:
     """Ausschnitt Dom / Steinerne Brücke in doppelter Größe (Stil-Review)."""
     x0, y0 = utm_tile(726280, 5434530)
-    tw, th = 64 * F, 40 * F
+    tw, th = m_tiles(320), m_tiles(200)
     crop = compose(atlas, layers, region=(x0, y0, tw, th))
     Image.fromarray(crop).resize((tw * TILE_PX * 2, th * TILE_PX * 2), Image.NEAREST).save(path, optimize=True)
 

@@ -3,7 +3,7 @@
 Ein witziges 2D-Top-down-Arcade-Spiel im Browser – eine Parodie mit harmlosem Slapstick.
 Das Gangster-Pärchen **Rico & Rosa** ist der Lieferdienst der Unterwelt von **Regensburg**:
 Bestellung annehmen, Imbiss „überfallen“, die Beute warm beim Boss abliefern – und dabei die Polizei abhängen.
-Gespielt wird auf einer maßstabsgetreuen Karte der Regensburger Altstadt, erzeugt aus amtlichen Geodaten.
+Gespielt wird auf einer maßstabsgetreuen Karte der Regensburger Innenstadt, erzeugt aus amtlichen Geodaten.
 
 **▶ Jetzt spielen: [gkvoelkl.github.io/gtf](https://gkvoelkl.github.io/gtf/)** – im Browser, am besten auf dem Handy
 
@@ -11,6 +11,17 @@ Gespielt wird auf einer maßstabsgetreuen Karte der Regensburger Altstadt, erzeu
 
 *Überfall am Dom-Döner – rechts biegt schon die erste Streife um die Ecke. Oben Bestellung, Navi mit
 Straßennamen, Fahndungssterne und Minimap.*
+
+## Die Karte
+
+Das Spielgebiet reicht von **Stadtamhof** und den **Wöhrden** im Norden über die **Altstadt** bis zu
+**Hauptbahnhof** und **Arcaden** im Süden, vom Herzogspark bis ins Ostenviertel: 2,62 × 1,75 km,
+**1048 × 700 Kacheln à 2,5 m**. Die Karte ist nicht gezeichnet, sondern wird per Skript aus offenen
+Geodaten der Bayerischen Vermessungsverwaltung erzeugt (ALKIS-Nutzung und Flurkarte, ATKIS-Straßenachsen
+mit Namen, DOP20-Luftbild, Koordinatensystem UTM32). Die echten Straßennamen tauchen im Navi auf, die
+Steinerne Brücke ist wie im echten Leben nur ohne Auto passierbar.
+
+![Übersicht des Spielgebiets mit Läden, Boss-Verstecken und Sperrzone](docs/stadtgebiet.jpg)
 
 ## Spielprinzip
 
@@ -55,7 +66,7 @@ Karte und Grafiken werden per Skript erzeugt (die Ergebnisse sind eingecheckt):
 
 ```bash
 pip install -r tools/requirements.txt
-python3 tools/build_map.py   # Karte aus den Geodaten Bayerns (lädt Rohdaten beim ersten Mal herunter)
+python3 tools/build_map.py   # Karte aus den Geodaten Bayerns, 2,5-m-Kacheln (lädt Rohdaten beim ersten Mal herunter)
 python3 tools/sprites.py     # Pixel-Art-Sprites
 ```
 
