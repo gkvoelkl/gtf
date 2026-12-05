@@ -21,15 +21,15 @@
     "donutEverySec": 20, "donutSec": 4, "spawnDistPx": 420
   },
   "horn": { "radiusPx": 90, "cooldownSec": 3, "startleSec": 0.9 },
-  "camera": { "viewTiles": 9, "speedZoomOut": 0.12, "zoomLerp": 0.008, "lookAheadSec": 0.45, "followLerp": 0.12,
+  "camera": { "viewTiles": 18, "speedZoomOut": 0.12, "zoomLerp": 0.008, "lookAheadSec": 0.45, "followLerp": 0.12,
     "carScreenY": 0.58, "carScreenYPortrait": 0.66 },
   "touch": { "joystickRadius": 56, "deadZone": 0.12 },
   "ui": { "scale": 1.4, "panelBaseWidth": 260 },
   "mapLabels": { "street": 14, "plaza": 15, "landmark": 18, "area": 22, "marginPx": 200 },
   "navigation": {
     "costs": { "road": 5, "bridge_iron": 5, "plaza": 6, "footpath": 7, "grass": 8, "alley": 10 },
-    "fallbackCost": 6, "edgePenalty": 4, "simplifyTiles": 2, "mergeTiles": 6,
-    "straightDeg": 40, "slightDeg": 65, "sharpDeg": 130, "wrongWayDeg": 120, "offRouteTiles": 3, "arriveMeters": 12
+    "fallbackCost": 6, "edgePenalty": 4, "simplifyTiles": 4, "mergeTiles": 12,
+    "straightDeg": 40, "slightDeg": 65, "sharpDeg": 130, "wrongWayDeg": 120, "offRouteTiles": 6, "arriveMeters": 12
   },
   "hints": { "untilDeliveries": 3 },
   "police": {
@@ -38,10 +38,10 @@
     "carsPerStar": [0, 1, 3, 4, 5, 6], "aggressiveFromStars": 2, "aggressiveSpeedFactor": 1.12,
     "roadblockFromStars": 3, "exitBlockFromStars": 5,
     "altstadtUtm": { "west": 725760, "south": 5433560, "east": 727100, "north": 5434700 },
-    "sightRadiusPx": 260, "repathSec": 0.6, "lookAheadTiles": 4, "slowTurnDeg": 40,
+    "sightRadiusPx": 260, "repathSec": 0.6, "lookAheadTiles": 8, "slowTurnDeg": 40,
     "catchRadiusPx": 11, "catchDecayPerSec": 1, "catchTimePenaltySec": 20,
     "stunSpinRate": 9, "bumpPush": 0.5, "bumpSpeedLoss": 2.5,
-    "spawnMinDistPx": 260, "fadeSec": 1, "unstickSec": 1.2, "reverseSec": 0.7, "searchRadiusTiles": 6
+    "spawnMinDistPx": 260, "fadeSec": 1, "unstickSec": 1.2, "reverseSec": 0.7, "searchRadiusTiles": 12
   },
   "robbery": {
     "secondsPerPortion": 1.5, "maxPortions": 4, "wantedPerPortion": 0.5, "shopCooldownSec": 45,

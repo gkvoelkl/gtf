@@ -27,8 +27,8 @@ import type { UIScene } from './UIScene';
 
 //  Längster berücksichtigter Frame; verhindert Sprünge durch Wände nach Tab-Wechsel oder Rucklern.
 const MAX_FRAME_SEC = 1 / 30;
-//  Wie weit (Tiles) beim Start nach der freiesten Fahrtrichtung gesucht wird.
-const SPAWN_LOOK_TILES = 40;
+//  Wie weit (Tiles, 2,5 m) beim Start nach der freiesten Fahrtrichtung gesucht wird.
+const SPAWN_LOOK_TILES = 80;
 
 const SHOP_COLOR = 0xff3ea5;
 const GARAGE_COLOR = 0x8a8a8a;
@@ -76,7 +76,7 @@ export class GameScene extends Scene
     private car: Car;
     private drive: DriveInput;
     private passability: Passability;
-    private metersPerPx = 5 / 16;
+    private metersPerPx = 2.5 / 8;
     private shopViews = new Map<string, PoiView>();
     private bossViews = new Map<string, PoiView>();
     private labels: WorldLabels;
@@ -109,7 +109,7 @@ export class GameScene extends Scene
 
         this.passability = new Passability(map);
         const props = (map.properties ?? []) as { name: string; value: unknown }[];
-        const metersPerTile = Number(props.find((p) => p.name === 'metersPerTile')?.value ?? 5);
+        const metersPerTile = Number(props.find((p) => p.name === 'metersPerTile')?.value ?? 2.5);
         this.metersPerPx = metersPerTile / map.tileWidth;
 
         const markers = readMarkers(map);

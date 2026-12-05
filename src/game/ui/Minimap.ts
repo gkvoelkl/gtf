@@ -56,7 +56,7 @@ export interface MinimapState
 }
 
 const SIZE = 120;               // Kantenlänge in Bildschirmpixeln (vor UI-Maßstab)
-const REGION_TILES = 140;       // gezeigter Ausschnitt (≈ 700 m)
+const REGION_PX = 1800;         // gezeigter Ausschnitt in Weltpixeln (≈ 560 m bei 3,2 px/m)
 
 //  Minimap (optional, Menü): Ausschnitt um das Auto, Norden oben; Ziel gelb (am Rand, wenn außerhalb),
 //  Streifen blinkend blau/rot, Hubschrauber weiß.
@@ -84,14 +84,15 @@ export class Minimap
 
     update (state: MinimapState, time: number)
     {
-        const k = SIZE / REGION_TILES;      // Bildschirmpixel pro Tile
+        const regionTiles = REGION_PX / state.tileSize;
+        const k = SIZE / regionTiles;       // Bildschirmpixel pro Tile
         const cx = state.x / state.tileSize;
         const cy = state.y / state.tileSize;
-        const left = cx - REGION_TILES / 2;
-        const top = cy - REGION_TILES / 2;
+        const left = cx - regionTiles / 2;
+        const top = cy - regionTiles / 2;
 
         //  Ausschnitt der Textur (1 px = 1 Tile) zeigen und so verschieben, dass er im Rahmen liegt
-        this.image.setScale(k).setCrop(left, top, REGION_TILES, REGION_TILES).setPosition(2 - left * k, 2 - top * k);
+        this.image.setScale(k).setCrop(left, top, regionTiles, regionTiles).setPosition(2 - left * k, 2 - top * k);
 
         const toMap = (wx: number, wy: number) => ({
             x: 2 + (wx / state.tileSize - left) * k,

@@ -73,7 +73,7 @@ Mit der Beute geht es unter Zeitdruck und mit der Polizei im Nacken zum Versteck
 | Boss | Will | Eigenschaft | Versteck (Regensburg) |
 |---|---|---|---|
 | **Don Fettucini** | nur Pizza | sehr ungeduldig (kürzeste Zeitlimits) | Stadtamhof |
-| **Mama Taco** | Tacos, Burger | pingelig (Essen muss warm sein), aber **hohes Trinkgeld** | Westenviertel / Prüfening |
+| **Mama Taco** | Tacos, Burger | pingelig (Essen muss warm sein), aber **hohes Trinkgeld** | Südwesten (zwischen Altstadt und Bahn) |
 | **Der Veganer-Boss** | Salat, Bowls | Überraschungsboss: taucht selten auf, schickt dich in den einzigen Salatladen | Wöhrd-Inseln |
 
 Weitere Bosse später erweiterbar über `src/data/bosses.json`.
@@ -111,7 +111,7 @@ Keine importierten Kartendaten – von Hand in Tiled gebaut.
 | Lokal | Essen | Besonderheit | Ort |
 |---|---|---|---|
 | **McDonau's** | Burger, Pommes | Standard, schneller Überfall | Arcaden/Bahnhof |
-| **Burger Kaiser** | Burger | Kassierer wirft mit Gurken (Lenk-Wackler) | Westenviertel |
+| **Burger Kaiser** | Burger | Kassierer wirft mit Gurken (Lenk-Wackler) | Westrand (Richtung Westenviertel) |
 | **Porta Pizzetoria** | Pizza | Nahe Römertor, Altstadt | Altstadt |
 | **Dom-Döner** | Döner | Viel Beute, aber Touristen-Gedränge | Altstadt am Dom |
 | **Die Rußige Wurstkuchl** | Würstl | Donaublick, „legendärer Senf“ | an der Steinernen Brücke |
@@ -216,7 +216,7 @@ Ziel: Ein erster, spieltauglicher Kartenausschnitt der Regensburger Altstadt, de
 - Echte Geografie als **Vorlage** nehmen (z. B. OpenStreetMap-Ansicht/-Export), dann **von Hand stilisieren**:
   Hauptstraßen etwas breiter, Gassen auf 1–2 Tiles, Sackgassen nur wo sie spielerisch sinnvoll sind.
 - Falls OSM-Daten direkt verwendet werden: Quellenhinweis „© OpenStreetMap-Mitwirkende (ODbL)“ im Credits-Bereich.
-- Maßstab: **1 Tile (16 px) ≈ 5 m**, Karte etwa **240 × 160 Tiles**. Abweichungen zugunsten der Spielbarkeit erlaubt.
+- Maßstab: ursprünglich **1 Tile (16 px) ≈ 5 m**; seit 12/2026 **1 Tile (8 px) = 2,5 m** auf 1048 × 700 Tiles (Stadtamhof bis Hauptbahnhof). Abweichungen zugunsten der Spielbarkeit erlaubt.
 
 **Tiled-Ebenen**
 | Ebene | Inhalt |

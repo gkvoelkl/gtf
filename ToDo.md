@@ -211,6 +211,9 @@ Erst, wenn das Projekt fertig ist (Entscheidung von dir) – bis dahin bleibt al
 - [ ] Respekt schaltet neue Bosse/Stadtteile frei
 - [x] Karte erweitert: Ostentor/Ostenviertel, Hauptbahnhof mit Gleisfeld, Arcaden (McDonau's an echter Stelle)
 - [x] Karte erweitert: Westenviertel, Kumpfmühl, Uni, A3, Jahnstadion (maßstabstreu, 800 × 856 Tiles)
+- [x] Gebiet verkleinert (Stadtamhof bis Hauptbahnhof, 2,62 × 1,75 km) und Tiles auf 2,5 m verfeinert
+  (1048 × 700 Tiles à 8 px); Burger Kaiser, Mama Taco, Eiskönigin, Taco-Halt 4 und Streife 4 verlegt
+- [ ] 2,5-m-Karte auf dem Handy testen (Fahrgefühl in Gassen, FPS, Speicher)
 - [x] Review der Erweiterung (Karte freigegeben; Speicher/FPS auf dem Handy siehe Meilenstein 1)
 - [ ] Donau: Bootsflucht, Ausflugsdampfer stört die Verfolgung
 - [ ] Touristengruppen blockieren Altstadtgassen

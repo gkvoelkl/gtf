@@ -3,6 +3,9 @@
 Jede Zelle bekommt ein Bild passend zu ihren Nachbarn (Gehsteige, Schatten, Dachkanten,
 Ufermauern, Brückengeländer, Fahrbahnmarkierungen). Gleiche Kombinationen teilen sich ein
 Tile; das Ergebnis ist ein Atlas mit 1 px Rand + 2 px Abstand (extrudiert gegen Nähte).
+
+Ein Tile ist 8 px = 2,5 m (3,2 px/m). Gehsteige, Mauern und Dachkanten behalten ihre Pixelbreite aus der
+16-px-Zeit, sind also in Metern gleich groß; ein Tile zeigt nur noch die Hälfte davon.
 """
 from __future__ import annotations
 
@@ -12,7 +15,7 @@ import math
 import numpy as np
 from PIL import Image, ImageDraw
 
-TS = 16
+TS = 8
 MARGIN, SPACING = 1, 2
 
 N, E, S, W = 1, 2, 4, 8
@@ -69,7 +72,7 @@ def darken(a: np.ndarray, x0, y0, x1, y1, factor: float):
 
 def apply_shadow(a: np.ndarray, shadow: int):
     """Schlagschatten von Gebäuden im Norden/Westen (Licht von Südosten)."""
-    w = 4
+    w = 3
     if shadow & N:
         darken(a, 0, 0, TS, w, 0.62)
     if shadow & W:
@@ -84,12 +87,12 @@ def paint_road(key) -> np.ndarray:
     rng = rng_for(key)
     a = noise_fill(ASPHALT, 4, rng)
     # Flickstellen/Risse
-    for _ in range(rng.integers(0, 3)):
-        x, y = rng.integers(2, TS - 3, size=2)
+    if rng.random() < 0.35:
+        x, y = rng.integers(1, TS - 2, size=2)
         a[y, x:x + 2, :3] -= 10
     img = to_img(a)
     d = ImageDraw.Draw(img)
-    sw = 4  # Gehsteigbreite in px (≈ 1,25 m)
+    sw = 3  # Gehsteigbreite in px (≈ 0,95 m je Tile-Kante)
     rects = []
     if edges & N:
         rects.append((0, 0, TS - 1, sw - 1, "h", sw - 1))
@@ -134,24 +137,25 @@ def paint_road(key) -> np.ndarray:
     # Markierungen
     if mark in ("h", "v", "d1", "d2"):
         col = MARK_YELLOW if variant >= 10 else MARK_WHITE
+        # Mittelstreifen: Strich 4 px, Lücke 4 px (wie bisher 8/8 auf 16 px, hier je Tile halbiert)
         c = TS // 2 - 1
         if mark == "h":
-            d.rectangle([4, c, 11, c + 1], fill=col)
+            d.rectangle([2, c, 5, c + 1], fill=col)
         elif mark == "v":
-            d.rectangle([c, 4, c + 1, 11], fill=col)
+            d.rectangle([c, 2, c + 1, 5], fill=col)
         elif mark == "d1":  # von links unten nach rechts oben
-            for i in range(5, 11):
+            for i in range(2, 6):
                 d.rectangle([i, TS - 1 - i, i + 1, TS - i], fill=col)
         else:
-            for i in range(5, 11):
+            for i in range(2, 6):
                 d.rectangle([i, i, i + 1, i + 1], fill=col)
     elif mark in ("zh", "zv"):
         # Zebrastreifen: Balken parallel zur Fahrtrichtung
         for k in range(1, TS, 4):
             if mark == "zh":
-                d.rectangle([2, k, TS - 3, k + 1], fill=MARK_WHITE)
+                d.rectangle([0, k, TS - 1, k + 1], fill=MARK_WHITE)
             else:
-                d.rectangle([k, 2, k + 1, TS - 3], fill=MARK_WHITE)
+                d.rectangle([k, 0, k + 1, TS - 1], fill=MARK_WHITE)
     a = np.array(img).astype(np.int16)
     apply_shadow(a, shadow)
     return a
@@ -195,7 +199,7 @@ def paint_footpath(key) -> np.ndarray:
     _k, shadow, _v = key
     rng = rng_for(key)
     a = noise_fill(FOOTPATH, 3, rng)
-    pts = rng.integers(0, TS, size=(14, 2))
+    pts = rng.integers(0, TS, size=(4, 2))
     for y, x in pts:
         a[y, x, :3] = shade(FOOTPATH, int(rng.choice([-24, 18])))
     apply_shadow(a, shadow)
@@ -206,17 +210,17 @@ def paint_grass(key) -> np.ndarray:
     _k, shadow, variant = key
     rng = rng_for(key)
     a = noise_fill(GRASS, 3, rng)
-    for y, x in rng.integers(0, TS, size=(10, 2)):
+    for y, x in rng.integers(0, TS, size=(3, 2)):
         a[y, x, :3] = shade(GRASS, 22)
         if y + 1 < TS:
             a[y + 1, x, :3] = shade(GRASS, -14)
     if variant == 3:  # Busch
         img = to_img(a)
         d = ImageDraw.Draw(img)
-        cx, cy = rng.integers(5, 11, size=2)
-        d.ellipse([cx - 4, cy - 3, cx + 3, cy + 4], fill=(34, 70, 36))
-        d.ellipse([cx - 4, cy - 4, cx + 2, cy + 2], fill=(52, 104, 46))
-        d.point([(cx - 2, cy - 2)], fill=(84, 140, 70))
+        cx, cy = rng.integers(3, 5, size=2)
+        d.ellipse([cx - 3, cy - 2, cx + 2, cy + 3], fill=(34, 70, 36))
+        d.ellipse([cx - 3, cy - 3, cx + 1, cy + 1], fill=(52, 104, 46))
+        d.point([(cx - 1, cy - 1)], fill=(84, 140, 70))
         a = np.array(img).astype(np.int16)
     apply_shadow(a, shadow)
     return a
@@ -228,8 +232,8 @@ def paint_rail(key) -> np.ndarray:
     rng = rng_for(key)
     a = noise_fill((112, 104, 94), 8, rng)
     for x in range(1 + variant, TS, 4):
-        a[2:14, x:x + 2, :3] = (92, 66, 44)
-    for y in (4, 11):
+        a[0:7, x:x + 2, :3] = (92, 66, 44)
+    for y in (1, 5):
         a[y, :, :3] = (196, 198, 204)
         a[y + 1, :, :3] = (90, 92, 98)
     apply_shadow(a, shadow)
@@ -240,8 +244,8 @@ def paint_water(key) -> np.ndarray:
     _k, variant = key
     rng = rng_for(key)
     a = noise_fill(WATER, 2, rng)
-    for _ in range(2):
-        x, y = rng.integers(0, TS - 5), rng.integers(1, TS - 1)
+    if rng.random() < 0.5:
+        x, y = rng.integers(0, TS - 4), rng.integers(1, TS - 1)
         a[y, x:x + 4, :3] = shade(WATER, 26)
         a[y + 1, x + 1:x + 3, :3] = shade(WATER, -10)
     _ = variant
@@ -254,7 +258,7 @@ def paint_shore(key) -> np.ndarray:
     a = paint_water(("water", variant))
     img = to_img(a)
     d = ImageDraw.Draw(img)
-    wd = 5
+    wd = 3
     stone_dark = shade(WALL_STONE, -40)
     if land & N:
         d.rectangle([0, 0, TS - 1, wd - 1], fill=WALL_STONE)
@@ -285,7 +289,7 @@ def paint_yard(key) -> np.ndarray:
     _k, open_sides, variant = key
     rng = rng_for(key)
     a = noise_fill(YARD, 5, rng)
-    for y, x in rng.integers(0, TS, size=(8, 2)):
+    for y, x in rng.integers(0, TS, size=(2, 2)):
         a[y, x, :3] = shade(YARD, 20)
     _ = variant
     apply_shadow(a, open_sides)
@@ -310,26 +314,26 @@ def paint_roof(key) -> np.ndarray:
     img = to_img(a)
     d = ImageDraw.Draw(img)
     if detail == 1 and style == "flat":
-        x, y = rng.integers(3, 9, size=2)
+        x, y = rng.integers(1, 3, size=2)
         d.rectangle([x, y, x + 4, y + 3], fill=(150, 152, 158), outline=(70, 72, 78))
         d.line([x + 1, y + 1, x + 3, y + 1], fill=(110, 112, 118))
     elif detail == 1 and style == "tiles":
-        x, y = rng.integers(4, 10, size=2)
+        x, y = rng.integers(2, 4, size=2)
         d.rectangle([x, y, x + 2, y + 2], fill=(90, 84, 80))  # Kamin
         d.point([(x + 1, y + 1)], fill=(40, 36, 34))
     elif detail == 2 and style != "landmark":
-        x, y = rng.integers(3, 10, size=2)
-        d.rectangle([x, y, x + 3, y + 4], fill=(120, 150, 170), outline=(60, 70, 80))  # Dachfenster
+        x, y = rng.integers(1, 3, size=2)
+        d.rectangle([x, y, x + 3, y + 3], fill=(120, 150, 170), outline=(60, 70, 80))  # Dachfenster
     hi = shade(base, 40)
     lo = shade(base, -70)
     wall = shade(base, -95)
     # Fassaden (Pseudo-3D) unten und rechts, Brüstungskanten oben und links
     if open_sides & S:
-        d.rectangle([0, TS - 4, TS - 1, TS - 1], fill=wall)
+        d.rectangle([0, TS - 3, TS - 1, TS - 1], fill=wall)
         for x in range(1, TS, 4):
-            d.rectangle([x, TS - 3, x + 1, TS - 2], fill=(200, 180, 110) if rng.random() < 0.35 else (40, 44, 52))
+            d.rectangle([x, TS - 2, x + 1, TS - 2], fill=(200, 180, 110) if rng.random() < 0.35 else (40, 44, 52))
     if open_sides & E:
-        d.rectangle([TS - 3, 0, TS - 1, TS - 1 if not open_sides & S else TS - 5], fill=wall)
+        d.rectangle([TS - 2, 0, TS - 1, TS - 1 if not open_sides & S else TS - 4], fill=wall)
     if open_sides & N:
         d.line([0, 0, TS - 1, 0], fill=lo)
         d.line([0, 1, TS - 1, 1], fill=hi)
@@ -365,17 +369,17 @@ def paint_bridge(key) -> np.ndarray:
         rail, rail_dark = (120, 86, 54), (70, 48, 30)
     img = to_img(a)
     d = ImageDraw.Draw(img)
-    for bit, box in ((W, (0, 0, 2, TS - 1)), (E, (TS - 3, 0, TS - 1, TS - 1)),
-                     (N, (0, 0, TS - 1, 2)), (S, (0, TS - 3, TS - 1, TS - 1))):
+    for bit, box in ((W, (0, 0, 1, TS - 1)), (E, (TS - 2, 0, TS - 1, TS - 1)),
+                     (N, (0, 0, TS - 1, 1)), (S, (0, TS - 2, TS - 1, TS - 1))):
         if sides & bit:
             d.rectangle(box, fill=rail, outline=rail_dark)
             if kind == "bridge_iron":
                 x0, y0, x1, y1 = box
                 for k in range(0, TS, 4):
                     if x1 - x0 < y1 - y0:
-                        d.point([(x0 + 1, k + 1)], fill=(170, 180, 196))
+                        d.point([(x0, k + 1)], fill=(170, 180, 196))
                     else:
-                        d.point([(k + 1, y0 + 1)], fill=(170, 180, 196))
+                        d.point([(k + 1, y0)], fill=(170, 180, 196))
     return np.array(img).astype(np.int16)
 
 

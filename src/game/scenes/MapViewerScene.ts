@@ -409,7 +409,8 @@ export class MapViewerScene extends Scene
             ? [props.car && 'Auto', props.scooter && 'Roller', props.police && 'Polizei'].filter(Boolean).join(', ') || 'nicht befahrbar'
             : '';
 
-        const metersPerTile = 5;
+        const metersPerTile = Number((this.map.properties as { name: string; value: unknown }[] | undefined)
+            ?.find((p) => p.name === 'metersPerTile')?.value ?? 2.5);
         this.events.emit('tile-info',
             `Tile ${tx}/${ty} (≈ ${tx * metersPerTile} m O, ${ty * metersPerTile} m S) · ${TILE_KIND_LABELS[kind] ?? '–'}${access ? ' · ' + access : ''}`);
     }

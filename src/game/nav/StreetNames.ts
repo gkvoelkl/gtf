@@ -31,8 +31,9 @@ export class StreetNames
         }
     }
 
-    //  Name am Tile; ist dort keiner hinterlegt, der nächste im Umkreis von `radius` Tiles ('' = keiner)
-    at (tx: number, ty: number, radius = 2): string
+    //  Name am Tile; ist dort keiner hinterlegt, der nächste im Umkreis von `radius` Tiles ('' = keiner;
+    //  4 Tiles = 10 m)
+    at (tx: number, ty: number, radius = 4): string
     {
         for (let r = 0; r <= radius; r++)
         {

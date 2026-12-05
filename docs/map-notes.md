@@ -24,16 +24,23 @@ Credits stehen. OpenStreetMap-Daten werden nicht verwendet.
 
 ## Maßstab und Ausschnitt
 
-- 1 Tile = 16 px ≈ 5 m, wie vorgegeben.
-- Ausschnitt: UTM32 E 723680–727680 / N 5430600–5434880, also 4,0 × 4,28 km.
-- **Abweichung:** Die Karte ist **800 × 856 Tiles** groß statt etwa 240 × 160. Sie umfasst
-  Stadtamhof im Norden, Ostentor/Ostenviertel bis zur Nibelungenbrücke im Osten, das **Westenviertel**
-  bis zum Westrand Richtung Prüfening sowie im Süden Hauptbahnhof/Arcaden, **Kumpfmühl**, die
-  **Universität**, die **Autobahn A3** und das **Jahnstadion**.
-- Maßstabstreu, nicht gestaucht: Bei `maxSpeed` 170 px/s fährt man rund 10 Tiles (≈ 53 m) pro Sekunde,
-  vom Dom zum Jahnstadion (≈ 3,5 km Luftlinie) also in gut einer Minute.
-- **Der Ursprung hat sich verschoben:** Der alte Altstadt-Ausschnitt (E 725680 / N 5434880) liegt jetzt
-  bei Tile x + 400, y + 0. Feste Orte stehen im Skript deshalb in UTM bzw. lat/lon, nicht in Tiles.
+- **Seit 12/2026: 1 Tile = 8 px = 2,5 m** (vorher 16 px ≈ 5 m). Der Weltmaßstab bleibt 3,2 px/m, damit
+  Fahrzeuge, Tempo und alle Pixelwerte im Spiel gleich bleiben; nur das Raster ist doppelt so fein.
+- Ausschnitt: UTM32 E 725030–727650 / N 5433130–5434880, also 2,62 × 1,75 km, **1048 × 700 Tiles**
+  (≈ 730 000 Tiles, ungefähr so viele wie die frühere 5-m-Karte mit 800 × 856).
+- Er umfasst Stadtamhof und die Wöhrde im Norden, die Altstadt, im Westen den Herzogspark und den
+  Ostrand des Westenviertels, im Osten das Ostenviertel bis zur Nibelungenbrücke und im Süden
+  Hauptbahnhof/Arcaden. Westenviertel-Westteil, Kumpfmühl, Uni, A3 und Jahnstadion sind seitdem
+  nicht mehr dabei.
+- Maßstabstreu, nicht gestaucht: Bei `maxSpeed` 170 px/s fährt man rund 53 m pro Sekunde.
+- Feste Orte stehen im Skript in UTM bzw. lat/lon, nie in Tiles. Regeln, die früher in 5-m-Tiles
+  angegeben waren (Mindestgrößen, Abstände), skalieren im Skript mit `F` (= Tiles je 5 m).
+- **Fahrzeuggröße:** Die Hitbox ist 8 px = 1 Tile; ein Fahrzeug braucht praktisch einen freien
+  2 × 2-Block. Deshalb wird jede amtliche Achse mindestens 5 m breit freigestempelt
+  (`AXIS_RADIUS_M`), Polizei-Straßen ohne Platz für einen 2 × 2-Block werden zu Gassen, und Marker
+  landen im größten zusammenhängenden 2 × 2-Netz der Polizei.
+- Die Rohdaten des alten Ausschnitts lassen sich auf den neuen zuschneiden (gleiche 0,5-m-Raster); die
+  Bauregeln bleiben dieselben.
 
 ## Bewusste Vereinfachungen
 
@@ -114,15 +121,16 @@ anfahren kann.
 | Die Rußige Wurstkuchl | Uferstraße am Südende der Steinernen Brücke | |
 | Eis-Eis-Brücke | Donauufer an der Eisernen Brücke | |
 | McDonau's | Arcaden, südlich der Gleise | |
-| Burger Kaiser | Westenviertel, Prüfeninger Straße | |
+| Burger Kaiser | Westrand des Ausschnitts, Richtung Westenviertel | |
 | Salatwerk Wöhrd | Unterer Wöhrd | |
 | Donau-Donuts | Minoritenweg, neben der Polizeiwache | |
-| Taco Taxis | 4 Haltepunkte: Neupfarrplatz, Bismarckplatz, Obermünsterplatz, Uni (Albertus-Magnus-Straße) | |
+| Taco Taxis | 4 Haltepunkte: Neupfarrplatz, Bismarckplatz, Obermünsterplatz, nahe Hauptbahnhof | |
 | Versteck Don Fettucini | Stadtamhof | |
-| Versteck Mama Taco | Westenviertel, Prüfeninger Straße am Westrand Richtung Prüfening | |
+| Versteck Mama Taco | Südwesten, zwischen Altstadt und Bahn | |
+| Versteck Die Eiskönigin | Ostenviertel, Ostrand | |
 | Versteck Veganer-Boss | Unterer Wöhrd | |
 | Waschanlage | Ostrand bei Fahrbeckgasse | |
-| Spawnpunkte | Spieler auf dem Domplatz vor der Westfassade des Doms (breite Fläche zum Anfahren), 4 Streifen (Polizeiwache, Ernst-Reuter-Platz, Jakobstraße, Galgenbergstraße/Uni) | |
+| Spawnpunkte | Spieler auf dem Domplatz vor der Westfassade des Doms (breite Fläche zum Anfahren), 4 Streifen (Polizeiwache, Ernst-Reuter-Platz, Jakobstraße, Südwesten) | |
 
 Die Position der echten Polizeiwache am Minoritenweg ist nur eine Annäherung. Sie dient als Gag für
 Donau-Donuts.
@@ -153,7 +161,7 @@ Pixel-Art-Stil, angelehnt an frühe Top-down-Crime-Spiele, ohne fremde Grafiken:
 - Landmarken bleiben gelb, damit sie im Review auffallen.
 
 Jede Kachel wird passend zu ihren Nachbarn gewählt (Autotiling); gleiche Kombinationen teilen sich ein
-Tile (etwa 900 Tiles). Der Atlas ist extrudiert (Rand 1 px, Abstand 2 px), damit beim Zoomen keine
+Tile (etwa 1000 Tiles à 8 px). Der Atlas ist extrudiert (Rand 1 px, Abstand 2 px), damit beim Zoomen keine
 Nähte entstehen. Gameplay-Code liest weiterhin nur die Tile-Eigenschaften (`kind`, `car`, `scooter`,
 `police`, `collides`), nie die Tile-Nummern.
 
@@ -162,7 +170,8 @@ Nähte entstehen. Gameplay-Code liest weiterhin nur die Tile-Eigenschaften (`kin
 - Gesandtenstraße/Ludwigstraße bleiben Polizei-Hauptachsen.
 - Grünflächen und Fußwege sind für Autos (und Polizei) befahrbar.
 - Erweiterung um Ostentor, Bahnhof und Arcaden: umgesetzt.
-- Erweiterung um Westenviertel, Kumpfmühl, Uni und Jahnstadion: umgesetzt (maßstabstreu, freigegeben).
+- Erweiterung um Westenviertel, Kumpfmühl, Uni und Jahnstadion: umgesetzt, im 12/2026 wieder
+  zurückgenommen zugunsten von 2,5-m-Tiles auf kleinerem Gebiet (Stadtamhof bis Hauptbahnhof).
 - Straßen im Stil früher Top-down-Crime-Spiele (siehe Grafikstil).
 - Gassen (Kopfsteinpflaster) sind für das Auto befahrbar, für die Polizei weiterhin nicht (nach Meilenstein 1).
 

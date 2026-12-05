@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Baut die Regensburg-Karte (Altstadt + Westenviertel, Uni, Jahnstadion) aus amtlichen Geodaten Bayerns.
+"""Baut die Regensburg-Karte (Altstadt, Stadtamhof, Wöhrde, Hauptbahnhof) aus amtlichen Geodaten Bayerns.
 
 Quellen (Bayerische Vermessungsverwaltung, CC BY 4.0):
   - ALKIS Tatsächliche Nutzung (WMS)   -> Verkehrsflächen, Wasser, Vegetation
@@ -34,20 +34,23 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT_MAPS = ROOT / "public" / "maps"
 OUT_DOCS = ROOT / "docs"
 
-# Ausschnitt in ETRS89 / UTM32 (EPSG:25832). 1 Tile = 5 m.
-# Altstadt-Kern (Meilenstein 0) war E 725680–727360 / N 5433200–5434880; erweitert nach Westen
-# (Westenviertel) und Süden (Kumpfmühl, Uni, Jahnstadion). Die Nordkante bleibt gleich.
-E0, N0, E1, N1 = 723680, 5430600, 727680, 5434880
-M_PER_TILE = 5
-TILE_PX = 16
-W = (E1 - E0) // M_PER_TILE  # 800
-H = (N1 - N0) // M_PER_TILE  # 856
+# Ausschnitt in ETRS89 / UTM32 (EPSG:25832). 1 Tile = 2,5 m.
+# Bis 12/2026 war es E 723680–727680 / N 5430600–5434880 mit 5-m-Tiles (inkl. Westenviertel, Kumpfmühl,
+# Uni, Jahnstadion). Jetzt kleiner, dafür doppelt so fein: Stadtamhof bis Hauptbahnhof/Arcaden.
+E0, N0, E1, N1 = 725030, 5433130, 727650, 5434880
+M_PER_TILE = 2.5
+# 8 px je 2,5-m-Tile = 3,2 px/m wie zuvor (16 px je 5 m): Fahrzeuge, Tempo und alle Pixelwerte im Spiel bleiben gleich
+TILE_PX = 8
+W = round((E1 - E0) / M_PER_TILE)  # 1048
+H = round((N1 - N0) / M_PER_TILE)  # 700
+# Tiles je 5 m: Schwellen der Bauregeln, die früher in 5-m-Tiles angegeben waren, skalieren damit
+F = round(5 / M_PER_TILE)
 RASTER_M_PER_PX = 0.5
-SUB = int(M_PER_TILE / RASTER_M_PER_PX)  # Rasterpixel pro Tile-Kante
+SUB = round(M_PER_TILE / RASTER_M_PER_PX)  # Rasterpixel pro Tile-Kante
 WMS_MAX_PX = 6000  # Obergrenze der Dienste je Anfrage -> größere Raster in Kacheln laden
-PREVIEW_PX = 5  # px pro Tile beim Zeichnen von docs/map-preview.jpg (danach auf PREVIEW_MAX_PX verkleinert)
+PREVIEW_PX = 4  # px pro Tile beim Zeichnen von docs/map-preview.jpg (danach auf PREVIEW_MAX_PX verkleinert)
 PREVIEW_MAX_PX = 2400
-OVERVIEW_PX = 4  # px pro Tile im Übersichtsbild altstadt-uebersicht.jpg (3200 × 3424, unter 4096)
+OVERVIEW_PX = 3  # px pro Tile im Übersichtsbild altstadt-uebersicht.jpg (3144 × 2100, unter 4096)
 AERIAL_M_PER_PX = 1.25  # Luftbild-Overlay: max. 4096 px Kantenlänge (Textur-Limit auf Handys)
 
 ATTRIBUTION_BY = "Geobasisdaten: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, Lizenz: CC BY 4.0 (Daten verändert)"
@@ -278,6 +281,9 @@ SECONDARY = {
     "Johann-Hösl-Straße", "Unterislinger Weg", "Theodor-Storm-Straße", "Graßer Weg", "Ludwig-Thoma-Straße",
 }
 
+# Halbbreite, mit der jede Achse/jeder Weg mindestens freigestempelt wird
+AXIS_RADIUS_M = 2.5
+
 # UTM-Bereich (E von, E bis, N größer als) des Stegs Unterer Wöhrd <-> Stadtamhof
 WOEHRD_LINK = (726680, 726790, 5434600)
 
@@ -289,13 +295,11 @@ LANDMARKS = [
     ("Altes Rathaus", 49.01972, 12.09472, 25),
     ("Ostentor", 49.01720, 12.10780, 12),
     ("Hauptbahnhof", 49.01205, 12.09945, 45),
-    ("Universität", 48.99816, 12.09583, 60),
-    ("Jahnstadion", 48.99089, 12.10722, 85),
 ]
 GATES = {"Brückturm", "Ostentor"}
 # Stadien: Tribünen liegen im Kataster als Nebengebäude auf einer Sportfläche -> alle Gebäudepixel
 # im Radius werden Landmarke, das Spielfeld bleibt Rasen (über die offenen Ecken erreichbar).
-STANDS = {"Jahnstadion"}
+STANDS: set[str] = set()
 
 # Weitere Sehenswürdigkeiten – nur beschriftet (gelb), ohne eigene Gebäude-Hervorhebung.
 # (Anzeigename, lat, lon); Koordinaten aus Wikidata (CC0), Stand 11/2026, in Klammern die Wikidata-ID.
@@ -326,16 +330,14 @@ SIGHTS = [
     ("Velodrom", 49.01992, 12.08744),                   # Q41276709
     ("Ostdeutsche Galerie", 49.01980, 12.08220),        # Q1328893
     ("Herzogspark", 49.02310, 12.08220),                # Q873982
-    ("Kartause Prüll", 49.00042, 12.08733),             # Q1774057
-    ("OTH Regensburg", 49.00370, 12.09510),             # Q982435
-    ("Botanischer Garten", 48.99320, 12.09150),         # Q4948484
 ]
+# Seit dem kleineren Ausschnitt (12/2026) außerhalb: Kartause Prüll, OTH, Botanischer Garten, Universität, Jahnstadion
 
 # Straßennamen: Abstand der Beschriftungen entlang einer Straße und Mindestabstand gleicher Namen
 STREET_LABEL_SPACING_M = 70
 STREET_LABEL_MIN_GAP_M = 50
 # Wiederholte Beschriftung großer Sehenswürdigkeiten: Rasterabstand in Tiles
-LANDMARK_LABEL_SPACING_TILES = 8
+LANDMARK_LABEL_SPACING_TILES = 8 * F
 
 # Marker der Objekt-Ebene: (typ, id, Anzeigename, lat, lon, snap, notiz)
 # snap: "car" = auf befahrbare Tile, "scooter" = auch Gasse erlaubt
@@ -345,18 +347,18 @@ MARKERS = [
     ("shop", "russige_wurstkuchl", "Die Rußige Wurstkuchl", 49.02165, 12.09765, "car", "Würstl – an der Steinernen Brücke"),
     ("shop", "eis_eis_bruecke", "Eis-Eis-Brücke", 49.02110, 12.10180, "car", "Eis – am Donauufer, schmilzt doppelt"),
     ("shop", "mcdonaus", "McDonau's", 49.01080, 12.10400, "car", "Burger, Pommes – Arcaden am Bahnhof"),
-    ("shop", "burger_kaiser", "Burger Kaiser", 49.01652, 12.07193, "car", "Burger – Westenviertel, Prüfeninger Straße"),
+    ("shop", "burger_kaiser", "Burger Kaiser", 49.01740, 12.08000, "car", "Burger – Westrand, Richtung Westenviertel"),
     ("shop", "salatwerk_woehrd", "Salatwerk Wöhrd", 49.02260, 12.10330, "car", "Salat, Bowls – Unterer Wöhrd"),
     ("shop", "donau_donuts", "Donau-Donuts", 49.01845, 12.10170, "car", "Donuts – neben der Polizeiwache"),
     ("taco_spawn", "taco_taxis_1", "Taco Taxis (Halt 1)", 49.01860, 12.09640, "car", "Taco-Truck, wechselnder Ort"),
     ("taco_spawn", "taco_taxis_2", "Taco Taxis (Halt 2)", 49.01840, 12.08950, "car", "Taco-Truck, wechselnder Ort"),
     ("taco_spawn", "taco_taxis_3", "Taco Taxis (Halt 3)", 49.01580, 12.09560, "car", "Taco-Truck, wechselnder Ort"),
-    ("taco_spawn", "taco_taxis_4", "Taco Taxis (Halt 4)", 48.99837, 12.09541, "car", "Taco-Truck an der Uni"),
+    ("taco_spawn", "taco_taxis_4", "Taco Taxis (Halt 4)", 49.01330, 12.09750, "car", "Taco-Truck nahe Hauptbahnhof"),
     ("boss", "don_fettucini", "Versteck Don Fettucini", 49.02467, 12.09764, "car", "Stadtamhof"),
-    ("boss", "mama_taco", "Versteck Mama Taco", 49.01456, 12.06020, "car", "Westenviertel, Westrand Richtung Prüfening"),
+    ("boss", "mama_taco", "Versteck Mama Taco", 49.01330, 12.08400, "car", "Südwesten, zwischen Altstadt und Bahn"),
     ("boss", "veganer_boss", "Versteck Veganer-Boss", 49.02200, 12.10345, "car", "Wöhrd-Inseln"),
     ("boss", "wuerstl_willi", "Versteck Würstl-Willi", 49.01518, 12.10879, "car", "Ostenviertel"),
-    ("boss", "eiskoenigin", "Versteck Die Eiskönigin", 49.00399, 12.08963, "car", "Kumpfmühl"),
+    ("boss", "eiskoenigin", "Versteck Die Eiskönigin", 49.01830, 12.11200, "car", "Ostenviertel, Ostrand"),
     ("carwash", "waschanlage", "Waschanlage", 49.01780, 12.10390, "car", "Tarnung: Fahndung −2"),
     ("disguise", "perueckenparadies", "Perücken-Paradies", 49.01760, 12.09000, "car", "Tarnung: Fahndung −2"),
     ("garage", "garage_kornmarkt", "Garage Alter Kornmarkt", 49.01893, 12.10021, "car", "Fahrzeugwechsel Auto/Roller"),
@@ -366,7 +368,7 @@ MARKERS = [
     ("spawn_police", "police_1", "Streife 1", 49.01860, 12.10260, "car", ""),
     ("spawn_police", "police_2", "Streife 2", 49.01450, 12.09940, "car", ""),
     ("spawn_police", "police_3", "Streife 3", 49.01890, 12.08850, "car", ""),
-    ("spawn_police", "police_4", "Streife 4", 48.99931, 12.09935, "car", "Galgenbergstraße, Uni"),
+    ("spawn_police", "police_4", "Streife 4", 49.01480, 12.08550, "car", "Südwesten"),
 ]
 
 # Gebietsnamen in UTM (Mittelpunkt)
@@ -381,9 +383,7 @@ AREA_LABELS = [
     ("Arcaden", 726970, 5433270),
     ("Ostenviertel", 727240, 5433880),
     ("Steinerne Brücke", 726460, 5434580),
-    ("Westenviertel", 724900, 5434050),
-    ("Kumpfmühl", 725900, 5432600),
-    ("Autobahn A3", 725300, 5430900),
+    ("Westenviertel", 725240, 5434080),
 ]
 
 
@@ -436,12 +436,13 @@ def main() -> None:
     cls[rail_mask & (cls != WAT) & (f_bld < 0.4)] = RAIL
 
     land = cls != WAT
-    # Jede amtliche Achse mindestens 1 Tile breit durchziehen (Gassen-Durchgängigkeit).
+    # Jede amtliche Achse mindestens 5 m (2 Tiles) breit durchziehen (Gassen-Durchgängigkeit;
+    # die Hitbox des Autos ist 2,5 m, in 1 Tile breiten Gassen bliebe es hängen).
     for ref, attrs, line in axes:
-        stamp_line(cls, line, 2.0, PED if attrs["pedestrian"] else ROAD, where=land)
+        stamp_line(cls, line, AXIS_RADIUS_M, PED if attrs["pedestrian"] else ROAD, where=land)
     for ref, attrs, line in paths:
         ok = land & ((open_f > 0.15) | (cls == VEG) | (cls == PED))
-        stamp_line(cls, line, 2.0, PED, where=ok)
+        stamp_line(cls, line, AXIS_RADIUS_M, PED, where=ok)
 
     # Hauptachsen verbreitern (Stilisierung für Streifenwagen).
     main_road = np.zeros((H, W), dtype=bool)
@@ -470,8 +471,9 @@ def main() -> None:
     # Finale Tile-Typen für ground
     ground = np.zeros((H, W), dtype=np.int32)
     is_open = (cls == ROAD) | (cls == PED)
-    wide = ndimage.binary_opening(is_open, structure=np.ones((2, 2)))
-    very_wide = ndimage.binary_opening(is_open, structure=np.ones((4, 4)))
+    # Straße statt Gasse ab ca. 7,5 m freier Breite, Platz ab ca. 20 m
+    wide = ndimage.binary_opening(is_open, structure=np.ones((3, 3)))
+    very_wide = ndimage.binary_opening(is_open, structure=np.ones((4 * F, 4 * F)))
     plaza_mask = np.zeros((H, W), dtype=bool)
     for name, ring in plazas:
         plaza_mask |= polygon_mask(ring)
@@ -494,7 +496,7 @@ def main() -> None:
     lab, n = ndimage.label(bld)
     sizes = ndimage.sum(bld, lab, range(1, n + 1))
     for i, s in enumerate(sizes, start=1):
-        if s <= 2:
+        if s <= 2 * F * F:
             region = lab == i
             ring = ndimage.binary_dilation(region) & ~region
             vals = ground[ring]
@@ -508,7 +510,7 @@ def main() -> None:
     sizes = ndimage.sum(walk, lab, range(1, n + 1))
     biggest = sizes.argmax() + 1 if n else 0
     for i, s in enumerate(sizes, start=1):
-        if i != biggest and s < 12:
+        if i != biggest and s < 12 * F * F:
             region = lab == i
             touches_edge = region[0].any() or region[-1].any() or region[:, 0].any() or region[:, -1].any()
             if not touches_edge:
@@ -531,6 +533,8 @@ def main() -> None:
     landmark_tiles = {}
     for name, lat, lon, radius in LANDMARKS:
         tx, ty = latlon_tile(lat, lon)
+        if not (0 <= tx < W and 0 <= ty < H):
+            continue
         px, py = int(tx * SUB), int(ty * SUB)
         win = lab_px[max(0, py - 20):py + 20, max(0, px - 20):px + 20]
         ids_near = [v for v in np.unique(win) if v]
@@ -544,11 +548,11 @@ def main() -> None:
             sel &= bld
         if name == "Brückturm":
             # Tor: Durchfahrt in Achse der Steinernen Brücke frei lassen
-            passage = np.abs(xx + 0.5 - latlon_tile(49.0225, 12.0972)[0]) < 1.6
+            passage = np.abs(xx + 0.5 - latlon_tile(49.0225, 12.0972)[0]) < 1.6 * F
             sel = (dist <= radius) & ~passage & (cls != WAT)
-        if sel.sum() < 4:
-            # Mindestgröße 2x2, damit die Landmarke erkennbar ist
-            near = np.argsort(np.where(bld, dist, 1e9), axis=None)[:4]
+        if sel.sum() < 4 * F * F:
+            # Mindestgröße 10 × 10 m, damit die Landmarke erkennbar ist
+            near = np.argsort(np.where(bld, dist, 1e9), axis=None)[:4 * F * F]
             sel.flat[near] = True
         ground[sel] = 0
         buildings[sel] = T["landmark"]
@@ -577,7 +581,7 @@ def main() -> None:
             continue
         name = names.get(ref or "", "")
         cy, cx = np.argwhere(crosses).mean(axis=0)
-        if abs(cx - st_x) < 6 and attrs["kind"] == "AX_WegPfadSteig" or name == "Steinerne Brücke":
+        if abs(cx - st_x) < 6 * F and attrs["kind"] == "AX_WegPfadSteig" or name == "Steinerne Brücke":
             kind, radius, label = "bridge_stone", 4.5, "Steinerne Brücke"
         elif name == "Eiserne Brücke":
             kind, radius, label = "bridge_iron", 7.0, name
@@ -597,7 +601,7 @@ def main() -> None:
     blab, bn = ndimage.label(bridges > 0, structure=np.ones((3, 3)))
     for i in range(1, bn + 1):
         ys, _xs = np.where(blab == i)
-        if ys.max() - ys.min() < 3:
+        if ys.max() - ys.min() < 3 * F:
             bridges[blab == i] = 0
 
     # Ufer-Anschlüsse: Land-Tiles an Brückenenden befahrbar machen
@@ -628,7 +632,7 @@ def main() -> None:
     # Größere abgehängte Straßennetze (z. B. Stadtamhof) mit kurzer Stichstraße anbinden
     connectors = []
     for _round in range(4):
-        new = connect_components(passable(2), wat & (bridges != T["bridge_iron"]), max_len=60, min_size=300)
+        new = connect_components(passable(2), wat & (bridges != T["bridge_iron"]), max_len=60 * F, min_size=300 * F * F)
         if not new:
             break
         connectors += new
@@ -637,7 +641,7 @@ def main() -> None:
                 buildings[y, x] = 0
                 ground[y, x] = T["road"]
     for y, x in connectors:
-        for dy, dx in ((0, 0), (0, 1), (1, 0), (1, 1)):
+        for dy, dx in ((a, b) for a in range(2 * F) for b in range(2 * F)):
             yy2, xx2 = min(H - 1, y + dy), min(W - 1, x + dx)
             if not wat[yy2, xx2] and buildings[yy2, xx2] != T["landmark"]:
                 buildings[yy2, xx2] = 0
@@ -651,7 +655,7 @@ def main() -> None:
     if n:
         sizes = ndimage.sum(car, lab, range(1, n + 1))
         keep = np.zeros(n + 1, dtype=bool)
-        keep[1:] = sizes >= 150
+        keep[1:] = sizes >= 150 * F * F
         stub = car & ~keep[lab] & (ground == T["road"])
         ground[stub] = T["alley"]
         for flag, label in ((0, "car"), (2, "police")):
@@ -664,10 +668,27 @@ def main() -> None:
         print("Netz nach Bereinigung:", stats)
 
     # ---------------------------------------------------------- Objekte
-    car_all = passable(2)
-    lab, n = ndimage.label(car_all)
-    car_ok = lab == (np.bincount(lab.flat)[1:].argmax() + 1) if n else car_all
-    scooter_ok = passable(1)
+    # Fahrzeuge sind 8 px = 1 Tile groß und stehen fast nie genau auf einem Tile: maßgeblich ist, wo
+    # ein 2 × 2-Block frei ist. Polizei-Straßen, auf die kein solcher Block passt, werden zu Gassen
+    # (Auto ja, Polizei nein); Marker kommen in das größte zusammenhängende Netz solcher Blöcke.
+    def box_net(g: np.ndarray):
+        box = g[:-1, :-1] & g[1:, :-1] & g[:-1, 1:] & g[1:, 1:]
+        lab_b, nb = ndimage.label(box)
+        cover = np.zeros((H, W), dtype=bool)
+        main = np.zeros((H, W), dtype=bool)
+        big = lab_b == (np.bincount(lab_b.flat)[1:].argmax() + 1) if nb else box
+        for dy in (0, 1):
+            for dx in (0, 1):
+                cover[dy:H - 1 + dy, dx:W - 1 + dx] |= box
+                main[dy:H - 1 + dy, dx:W - 1 + dx] |= big
+        return cover, main
+
+    cover, _main = box_net(passable(2))
+    narrow = passable(2) & ~cover & (ground == T["road"]) & (bridges == 0)
+    ground[narrow] = T["alley"]
+    print("Zu enge Polizei-Straßen -> Gasse:", int(narrow.sum()), "Tiles")
+    _cover, car_ok = box_net(passable(2))
+    _cover, scooter_ok = box_net(passable(1))
     objects = []
     oid = 1
     marker_log = []
@@ -691,6 +712,8 @@ def main() -> None:
         oid += 1
     for name, lat, lon in SIGHTS:
         tx, ty = latlon_tile(lat, lon)
+        if not (0 <= tx < W and 0 <= ty < H):
+            continue
         objects.append({
             "id": oid, "name": name, "type": "landmark", "point": True, "visible": True,
             "x": tx * TILE_PX, "y": ty * TILE_PX, "width": 0, "height": 0, "rotation": 0,
@@ -749,6 +772,8 @@ def main() -> None:
         oid += 1
     for name, lat, lon in SIGHTS:
         tx, ty = latlon_tile(lat, lon)
+        if not (0 <= tx < W and 0 <= ty < H):
+            continue
         labels.append(make_label(oid, name, tx * TILE_PX, ty * TILE_PX, 0, "landmark", 11))
         oid += 1
     for name, tx, ty in landmark_info:
@@ -763,7 +788,7 @@ def main() -> None:
             for gx in range(int(tiles[:, 1].min()) + g // 2, int(tiles[:, 1].max()) + 1, g):
                 d = np.hypot(tiles[:, 1] - gx, tiles[:, 0] - gy)
                 ty2, tx2 = tiles[d.argmin()]
-                if d.min() <= 3 and all(math.hypot(tx2 + 0.5 - sx, ty2 + 0.5 - sy) >= g * 0.6 for sx, sy in spots):
+                if d.min() <= 3 * F and all(math.hypot(tx2 + 0.5 - sx, ty2 + 0.5 - sy) >= g * 0.6 for sx, sy in spots):
                     spots.append((tx2 + 0.5, ty2 + 0.5))
                     labels.append(make_label(oid, name, (tx2 + 0.5) * TILE_PX, (ty2 + 0.5) * TILE_PX, 0,
                                              "landmark", 11, repeat=True))
@@ -929,13 +954,13 @@ def road_markings(road: np.ndarray, axis_names, axis_vec, primary_axis) -> np.nd
             if not (road[y, x] and primary_axis[y, x]) or len(axis_names.get((y, x), ())) != 1:
                 continue
             d = direction(y, x)
-            if dist[y, x] >= 3:
+            if dist[y, x] >= 3 * F:
                 if marks[y, x] == "":
                     marks[y, x] = d
-            elif dist[y, x] == 2 and d in ("h", "v"):
+            elif 2 * F - 1 <= dist[y, x] <= 2 * F and d in ("h", "v"):
                 z = "zh" if d == "h" else "zv"
                 marks[y, x] = z
-                for k in (1, 2, -1, -2):
+                for k in [*range(1, 2 * F + 1), *range(-2 * F, 0)]:
                     yy, xx = (y + k, x) if d == "h" else (y, x + k)
                     if 0 <= yy < H and 0 <= xx < W and road[yy, xx]:
                         marks[yy, xx] = z
@@ -1101,7 +1126,7 @@ def compose(atlas: Atlas, layers, px: int = TILE_PX, region=(0, 0, W, H)) -> np.
 def render_detail(atlas: Atlas, layers, path: Path) -> None:
     """Ausschnitt Dom / Steinerne Brücke in doppelter Größe (Stil-Review)."""
     x0, y0 = utm_tile(726280, 5434530)
-    tw, th = 64, 40
+    tw, th = 64 * F, 40 * F
     crop = compose(atlas, layers, region=(x0, y0, tw, th))
     Image.fromarray(crop).resize((tw * TILE_PX * 2, th * TILE_PX * 2), Image.NEAREST).save(path, optimize=True)
 

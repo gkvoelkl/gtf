@@ -6,6 +6,9 @@ import { RouteField, routeCosts } from '../nav/RouteField';
 import { Car, type CarTuning, type DriveCommand } from '../vehicles/Car';
 import type { WantedSystem } from './WantedSystem';
 
+//  „In der Nähe“ des Spielers (48 px ≈ 15 m): Streife fährt direkt hin, Sperre bleibt offen
+const NEAR_PX = 48;
+
 export interface PoliceTuning
 {
     catchSeconds: number;
@@ -291,7 +294,7 @@ export class PoliceSystem
             return { x: car.x + Math.cos(away) * 64, y: car.y + Math.sin(away) * 64, arrived: false };
         }
 
-        const near = Math.hypot(player.x - car.x, player.y - car.y) < ts * 3;
+        const near = Math.hypot(player.x - car.x, player.y - car.y) < NEAR_PX;
 
         if (this.seen && near && this.passability.hasLineOfSight(car.x, car.y, player.x, player.y))
         {
@@ -561,12 +564,10 @@ export class PoliceSystem
             return on;
         }
 
-        const ts = this.passability.tileSize;
-
         for (const block of blocks)
         {
             //  nicht direkt auf dem Spieler aufbauen
-            if (on && Math.hypot(block.x - player.x, block.y - player.y) < ts * 3)
+            if (on && Math.hypot(block.x - player.x, block.y - player.y) < NEAR_PX)
             {
                 continue;
             }
@@ -601,17 +602,18 @@ export class PoliceSystem
             const x = (i % w) * ts;
             const y = Math.floor(i / w) * ts;
 
-            for (let s = 0; s < 4; s++)
+            //  rot-weiße 4-px-Felder quer über das Tile (2 je 8-px-Tile)
+            for (let s = 0; s * 4 < ts; s++)
             {
-                g.fillStyle(s % 2 ? 0xffffff : 0xd01818, 0.9);
+                g.fillStyle((s + (block.alongY ? i % w : Math.floor(i / w))) % 2 ? 0xffffff : 0xd01818, 0.9);
 
                 if (block.alongY)
                 {
-                    g.fillRect(x + s * 4, y + 6, 4, 4);
+                    g.fillRect(x + s * 4, y + ts / 2 - 2, 4, 4);
                 }
                 else
                 {
-                    g.fillRect(x + 6, y + s * 4, 4, 4);
+                    g.fillRect(x + ts / 2 - 2, y + s * 4, 4, 4);
                 }
             }
         }
