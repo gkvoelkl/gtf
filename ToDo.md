@@ -15,7 +15,7 @@ Reihenfolge: Meilenstein für Meilenstein – der nächste startet erst nach Fre
 - [x] Mobile-first-Skalierung (Hochformat + Querformat, auch Desktop)
 - [x] Ordnerstruktur: `src/data/`, `public/maps/`, `docs/`
 - [x] `src/data/balance.json` mit Startwerten aus §10 anlegen
-- [x] Dev-/Build-Befehle in `CLAUDE.md` nachtragen
+- [x] Dev-/Build-Befehle dokumentiert (README)
 
 ### Karte (Tiled-JSON)
 - [x] Amtliche Geodaten Bayerns als Vorlage, per Skript stilisiert (`tools/build_map.py`; heute 1 Tile = 2,5 m, 1048 × 700 Tiles)

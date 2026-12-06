@@ -29,3 +29,6 @@ __pycache__/
 
 # Claude-Code-Worktrees (lokale Arbeitskopien)
 .claude/worktrees/
+
+# Interne Arbeitsanweisungen für Claude Code (nicht veröffentlichen)
+CLAUDE.md

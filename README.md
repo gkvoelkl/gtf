@@ -71,7 +71,7 @@ python3 tools/sprites.py     # Pixel-Art-Sprites
 ```
 
 Technik: [Phaser 4](https://phaser.io) · TypeScript · Vite. Details zu Aufbau und Entscheidungen stehen in
-[`CLAUDE.md`](CLAUDE.md), [`GAME_DESIGN.md`](GAME_DESIGN.md) und [`docs/map-notes.md`](docs/map-notes.md).
+[`GAME_DESIGN.md`](GAME_DESIGN.md) und [`docs/map-notes.md`](docs/map-notes.md).
 
 ## Veröffentlichung (GitHub Pages)
 
